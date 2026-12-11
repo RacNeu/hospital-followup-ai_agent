@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "app/globals.css"
+        ],
+        "createdAt": "2026-12-11T18:07:51.366Z",
+        "reason": "Claude: .reading is a functional loading shimmer (text clipped to an animated gradient while the agent reads a reply), not decorative heading text; disabled under reduced motion"
+      }
+    ]
+  }
+}

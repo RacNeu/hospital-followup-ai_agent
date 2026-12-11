@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { groupQueue } from "@/lib/queue";
+import { weightSeries, type WeightPoint } from "@/lib/trend";
+import { WeightTrend } from "./WeightTrend";
 import { LANGUAGE_NAMES } from "@/lib/seed";
 import type { CheckIn, Patient } from "@/lib/types";
 
@@ -27,6 +29,8 @@ export function NurseQueue({
   const [showSent, setShowSent] = useState(false);
   const { needs, onTrack, sent } = groupQueue(items, (i) => i.checkIn);
   const find = (c: CheckIn) => patients.find((p) => p.id === c.patientId)!;
+  const all = items.map((i) => i.checkIn);
+  const trend = (c: CheckIn) => weightSeries(find(c), all).filter((pt) => pt.day <= c.day);
 
   if (items.length === 0 && reading.length === 0) {
     return (
@@ -53,7 +57,7 @@ export function NurseQueue({
             </li>
           ))}
           {needs.map(({ key, checkIn }) => (
-            <Card key={key} id={key} c={checkIn} patient={find(checkIn)} onApprove={onApprove} onEscalate={onEscalate} />
+            <Card key={key} id={key} c={checkIn} patient={find(checkIn)} trend={trend(checkIn)} onApprove={onApprove} onEscalate={onEscalate} />
           ))}
           {needs.length === 0 && reading.length === 0 && (
             <li className="rounded-xl bg-white p-4 text-muted">No one needs a call right now.</li>
@@ -76,7 +80,7 @@ export function NurseQueue({
           </div>
           <ul className="divide-y divide-line overflow-hidden rounded-xl bg-white">
             {onTrack.map(({ key, checkIn }) => (
-              <Row key={key} id={key} c={checkIn} patient={find(checkIn)} onApprove={onApprove} onEscalate={onEscalate} />
+              <Row key={key} id={key} c={checkIn} patient={find(checkIn)} trend={trend(checkIn)} onApprove={onApprove} onEscalate={onEscalate} />
             ))}
           </ul>
         </section>
@@ -112,11 +116,12 @@ type CardProps = {
   patient: Patient;
   onApprove: (key: string, reply: string) => void;
   onEscalate: (key: string) => void;
+  trend: WeightPoint[];
 };
 
-function Row({ id, c, patient, onApprove, onEscalate }: CardProps) {
+function Row({ id, c, patient, trend, onApprove, onEscalate }: CardProps) {
   const [open, setOpen] = useState(false);
-  if (open) return <Card id={id} c={c} patient={patient} onApprove={onApprove} onEscalate={onEscalate} flat />;
+  if (open) return <Card id={id} c={c} patient={patient} trend={trend} onApprove={onApprove} onEscalate={onEscalate} flat />;
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
       <span className="size-2.5 shrink-0 rounded-full bg-green" aria-hidden />
@@ -138,7 +143,7 @@ function Row({ id, c, patient, onApprove, onEscalate }: CardProps) {
   );
 }
 
-function Card({ id, c, patient, onApprove, onEscalate, flat = false }: CardProps & { flat?: boolean }) {
+function Card({ id, c, patient, trend, onApprove, onEscalate, flat = false }: CardProps & { flat?: boolean }) {
   const [reply, setReply] = useState(c.draftReply);
   const lang = LANGUAGE_NAMES[patient.language] ?? patient.language;
 
@@ -166,6 +171,9 @@ function Card({ id, c, patient, onApprove, onEscalate, flat = false }: CardProps
             ))}
           </ul>
         )}
+        <div className="mt-2.5">
+          <WeightTrend points={trend} baseline={patient.baselineWeightKg} />
+        </div>
         {c.labelSources.length > 0 && (
           <p className="mt-2 text-sm text-muted">
             Answer based on the official FDA label for{" "}

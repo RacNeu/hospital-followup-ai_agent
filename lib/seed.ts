@@ -52,7 +52,6 @@ export const seedPatients: Patient[] = [
     script: {
       1: "61.6 kg. Okay naman ako, nainom ko lahat ng gamot.",
       2: "61.7 kg. Masakit ang tuhod ko. Puwede ba akong uminom ng ibuprofen kasabay ng mga gamot ko?",
-      3: "61.6 kg. Maayos ako, salamat.",
       4: "61.5 kg. Mabuti ang pakiramdam ko.",
     },
   },
@@ -92,3 +91,10 @@ export const EMPTY_ANSWERS = {
   weightKg: null, breathlessLyingDown: null, breathlessAtRest: null, ankleSwelling: null, chestPain: null,
   fainted: null, dizziness: null, missedMeds: [], medQuestion: null, otherConcerns: null,
 } satisfies import("./types").Answers;
+
+// Fixed follow-up when a patient has not replied to the day's check-in.
+export const NO_REPLY: Record<string, (first: string) => string> = {
+  en: (n) => `Hi ${n}, we didn't hear from you today. Could you send your weight and how you're feeling? If it's easier, your nurse can call you.`,
+  es: (n) => `Hola ${n}, hoy no supimos de usted. ¿Puede enviarnos su peso y cómo se siente? Si le resulta más fácil, su enfermera puede llamarle.`,
+  tl: (n) => `Hi ${n}, hindi ka namin narinig ngayong araw. Puwede mo bang ipadala ang timbang mo at kung ano ang pakiramdam mo? Kung mas madali, tatawagan ka ng nars mo.`,
+};

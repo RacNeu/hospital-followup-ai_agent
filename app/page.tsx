@@ -4,6 +4,7 @@ import { NurseQueue } from "@/components/NurseQueue";
 import { FallWatch } from "@/components/FallWatch";
 import { PhonePanel } from "@/components/PhonePanel";
 import { dailyQuestion, EMPTY_ANSWERS, FALL_MESSAGE, seedPatients } from "@/lib/seed";
+import { missedCheckIn } from "@/lib/trend";
 import type { ChatMsg, CheckIn, Patient } from "@/lib/types";
 
 type Item = { key: string; checkIn: CheckIn };
@@ -86,7 +87,12 @@ export default function Home() {
       const q: ChatMsg = { from: "agent", text: dailyQuestion(p), day };
       const answer = p.script[day];
       if (!answer) {
+        // shortcut: in the demo "no scripted reply" stands for "no reply by noon"
         push(p.id, q);
+        setS((st) => ({
+          ...st,
+          items: [...st.items, { key: `${p.id}-${day}-missed`, checkIn: missedCheckIn(p, day, st.items.map((i) => i.checkIn)) }],
+        }));
         continue;
       }
       const a: ChatMsg = { from: "patient", text: answer, day };

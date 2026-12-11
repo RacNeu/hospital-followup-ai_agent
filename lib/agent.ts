@@ -36,7 +36,7 @@ Patient's language: ${lang}.
 Tasks:
 1. Extract the patient's answers for TODAY ONLY from their latest message. Never guess: anything not stated is null (missedMeds: []).
 2. If they ask about a medicine (including one not on their list), call lookupDrugLabel for it and base your answer only on the label text. Mention it comes from the official FDA label and that the nurse will confirm.
-3. draftReply: in ${lang}, warm and plain, at most 3 sentences. Do not diagnose, change doses, or give advice beyond their discharge plan. If something is concerning, say the nurse will contact them today.
+3. draftReply: in ${lang}, warm and plain, at most 3 sentences, always the respectful form of address for an older adult (e.g. "usted" in Spanish, "po" in Tagalog), consistently. Do not diagnose, change doses, or give advice beyond their discharge plan. If something is concerning, say the nurse will contact them today.
 4. nurseSummary: English, at most 2 sentences, facts only (weight, symptoms, missed meds, questions).`;
 }
 
@@ -49,7 +49,7 @@ export async function runCheckIn(
 ): Promise<CheckIn> {
   const labelSources: CheckIn["labelSources"] = [];
   const { output } = await generateText({
-    model: google(process.env.GEMINI_MODEL ?? "gemini-3.5-flash"),
+    model: google(process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite"),
     system: systemPrompt(patient),
     messages: [
       // shortcut: last 12 messages only, enough context for a demo conversation
@@ -71,6 +71,8 @@ export async function runCheckIn(
       }),
     },
     stopWhen: isStepCount(4),
+    // extraction + a short reply needs little reasoning; risk is decided by rules, not the model
+    providerOptions: { google: { thinkingConfig: { thinkingLevel: "low" } } },
     output: Output.object({ schema: OutputSchema }),
   });
   return finalizeCheckIn(patient, day, output, prevWeightKg, labelSources);
