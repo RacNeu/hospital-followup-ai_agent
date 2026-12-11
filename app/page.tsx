@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { NurseQueue } from "@/components/NurseQueue";
 import { FallWatch } from "@/components/FallWatch";
 import { PhonePanel } from "@/components/PhonePanel";
-import { sortQueue } from "@/lib/queue";
 import { dailyQuestion, EMPTY_ANSWERS, FALL_MESSAGE, seedPatients } from "@/lib/seed";
 import type { ChatMsg, CheckIn, Patient } from "@/lib/types";
 
@@ -18,6 +17,8 @@ type State = {
 };
 
 const STORAGE_KEY = "followup-demo-v1";
+const DOT = { red: "bg-red", amber: "bg-amber", green: "bg-green" } as const;
+const TALLY = { red: "call today", amber: "to watch", green: "on track" } as const;
 const fresh = (): State => ({
   day: 0,
   patients: seedPatients,
@@ -115,8 +116,10 @@ export default function Home() {
   }
 
   const selected = s.patients.find((p) => p.id === s.selected) ?? s.patients[0];
-  const sorted = sortQueue(s.items.map((i) => i.checkIn)).map((c) => s.items.find((i) => i.checkIn === c)!);
-  const open = s.items.filter((i) => i.checkIn.status !== "approved").length;
+  const openItems = s.items.filter((i) => i.checkIn.status !== "approved").map((i) => i.checkIn);
+  const tally = (["red", "amber", "green"] as const).map((l) => [l, openItems.filter((c) => c.risk.level === l).length] as const);
+  const latest = (id: string) => s.items.filter((i) => i.checkIn.patientId === id).at(-1)?.checkIn.risk.level;
+  const reading = s.patients.filter((p) => busy[p.id]);
   const anyBusy = Object.values(busy).some(Boolean);
 
   function fall() {
@@ -150,7 +153,11 @@ export default function Home() {
           </h1>
         </div>
         <div className="flex gap-2">
-          <button onClick={advance} disabled={anyBusy} className="rounded-lg bg-ink px-5 py-3 font-bold text-white disabled:opacity-40">
+          <button
+            onClick={advance}
+            disabled={anyBusy}
+            className="rounded-lg bg-ink px-5 py-3 font-bold text-white transition-[transform,opacity] duration-100 active:scale-[0.97] disabled:opacity-40"
+          >
             {s.day === 0 ? "Start day 1 check-ins" : `Advance to day ${s.day + 1}`}
           </button>
           <button
@@ -167,8 +174,8 @@ export default function Home() {
 
       {errors.length > 0 && (
         <div role="alert" className="mt-4 rounded-lg border border-red bg-white p-3 text-red">
-          {errors.map((e) => (
-            <p key={e.text}>
+          {errors.map((e, i) => (
+            <p key={i}>
               {e.text}{" "}
               <button onClick={e.retry} className="font-bold underline">
                 Retry
@@ -190,8 +197,9 @@ export default function Home() {
                 role="tab"
                 aria-selected={p.id === selected.id}
                 onClick={() => setS((st) => ({ ...st, selected: p.id }))}
-                className={`rounded-full px-3 py-1.5 text-sm font-bold ${p.id === selected.id ? "bg-ink text-white" : "bg-white"}`}
+                className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold ${p.id === selected.id ? "bg-ink text-white" : "bg-white"}`}
               >
+                {latest(p.id) && <span className={`size-2 rounded-full ${DOT[latest(p.id)!]}`} aria-label={`latest: ${latest(p.id)}`} />}
                 {p.name.split(" ")[0]}
               </button>
             ))}
@@ -200,15 +208,23 @@ export default function Home() {
           <FallWatch key={selected.id} patientName={selected.name} onFall={fall} />
         </section>
 
-        <section aria-label="Nurse queue">
-          <div className="mb-3 flex items-baseline justify-between">
+        <section aria-label="Nurse queue" className="min-w-0">
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-2xl font-bold">Nurse queue</h2>
-            <p className="text-muted">{open === 0 ? "Nothing waiting" : `${open} waiting for review`}</p>
+            <ul className="flex gap-4 tabular-nums" aria-label="Open items by risk">
+              {tally.map(([l, n]) => (
+                <li key={l} className="flex items-center gap-1.5">
+                  <span className={`h-4 w-1.5 rounded-sm ${DOT[l]}`} aria-hidden />
+                  <b>{n}</b> <span className="text-muted">{TALLY[l]}</span>
+                </li>
+              ))}
+            </ul>
           </div>
           <NurseQueue
-            items={sorted}
+            items={s.items}
             patients={s.patients}
-            onApprove={(key, reply) => update(key, { status: "approved", draftReply: reply }, reply)}
+            reading={reading}
+            onApprove={(key, reply) => update(key, reply ? { status: "approved", draftReply: reply } : { status: "approved" }, reply)}
             onEscalate={(key) => update(key, { status: "escalated" })}
           />
         </section>
