@@ -101,10 +101,10 @@ export default function Home() {
     }
   }
 
-  function send(text: string) {
+  function send(text: string, voice?: boolean) {
     const p = s.patients.find((x) => x.id === s.selected)!;
     const day = Math.max(s.day, 1);
-    const msg: ChatMsg = { from: "patient", text, day };
+    const msg: ChatMsg = { from: "patient", text, day, ...(voice && { voice }) };
     push(p.id, msg);
     checkIn(p, day, text, s.chats[p.id], s.lastWeight[p.id]);
   }

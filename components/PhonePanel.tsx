@@ -18,9 +18,54 @@ export function PhonePanel({
   patient: Patient;
   messages: ChatMsg[];
   busy: boolean;
-  onSend: (text: string) => void;
+  onSend: (text: string, voice?: boolean) => void;
 }) {
   const [text, setText] = useState("");
+  const [rec, setRec] = useState<"idle" | "recording" | "transcribing">("idle");
+  const [secs, setSecs] = useState(0);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const recorder = useRef<MediaRecorder | null>(null);
+
+  async function startRecording() {
+    setVoiceError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream);
+      const chunks: Blob[] = [];
+      const started = Date.now();
+      const tick = setInterval(() => {
+        const s = Math.floor((Date.now() - started) / 1000);
+        setSecs(s);
+        if (s >= 90) mr.stop(); // keep uploads small
+      }, 250);
+      mr.ondataavailable = (e) => chunks.push(e.data);
+      mr.onstop = async () => {
+        clearInterval(tick);
+        stream.getTracks().forEach((t) => t.stop());
+        setRec("transcribing");
+        try {
+          const form = new FormData();
+          form.append("audio", new Blob(chunks, { type: mr.mimeType }), "reply.webm");
+          form.append("language", patient.language);
+          const res = await fetch("/api/transcribe", { method: "POST", body: form });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+          if (data.text) onSend(data.text, true);
+          else setVoiceError("We didn't catch any words. Try again, a little closer to the phone.");
+        } catch (e) {
+          setVoiceError(e instanceof Error ? e.message : "Could not send the voice message.");
+        } finally {
+          setRec("idle");
+        }
+      };
+      recorder.current = mr;
+      mr.start();
+      setSecs(0);
+      setRec("recording");
+    } catch (e) {
+      setVoiceError(e instanceof Error ? `Microphone unavailable: ${e.message}` : "Microphone unavailable.");
+    }
+  }
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
@@ -40,6 +85,11 @@ export function PhonePanel({
         {messages.map((m, i) =>
           m.from === "patient" ? (
             <p key={i} className="ml-10 rounded-2xl rounded-br-sm bg-care px-4 py-2.5 text-[17px] leading-snug text-white">
+              {m.voice && (
+                <span className="mb-0.5 flex items-center gap-1 text-xs font-bold text-white/80">
+                  <MicIcon className="size-3.5" /> Voice message
+                </span>
+              )}
               {m.text}
             </p>
           ) : (
@@ -57,6 +107,8 @@ export function PhonePanel({
           ),
         )}
         {busy && <p className="text-sm text-muted">Sending to your care team…</p>}
+        {rec === "transcribing" && <p className="text-sm text-muted">Turning your voice message into text…</p>}
+        {voiceError && <p className="text-sm text-red">{voiceError}</p>}
         <div ref={end} />
       </div>
 
@@ -72,6 +124,11 @@ export function PhonePanel({
         <label htmlFor="reply" className="sr-only">
           Reply as {patient.name}
         </label>
+        {rec === "recording" ? (
+          <p className="flex min-w-0 flex-1 items-center gap-2 px-2 font-bold tabular-nums" role="status">
+            <span className="size-2.5 rounded-full bg-red" aria-hidden /> Recording {Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")}
+          </p>
+        ) : (
         <input
           id="reply"
           value={text}
@@ -79,10 +136,31 @@ export function PhonePanel({
           placeholder={`Reply as ${patient.name.split(" ")[0]}`}
           className="min-w-0 flex-1 rounded-full border border-line px-4 py-2 text-[16px]"
         />
+        )}
+        <button
+          type="button"
+          onClick={() => (rec === "recording" ? recorder.current?.stop() : startRecording())}
+          disabled={busy || rec === "transcribing"}
+          aria-label={rec === "recording" ? "Stop and send voice message" : "Record a voice reply"}
+          className={`grid size-11 shrink-0 place-items-center rounded-full transition-transform duration-100 active:scale-[0.96] disabled:opacity-40 ${
+            rec === "recording" ? "bg-red text-white" : "border border-line text-ink"
+          }`}
+        >
+          {rec === "recording" ? <span className="size-3.5 rounded-sm bg-white" /> : <MicIcon className="size-5" />}
+        </button>
         <button type="submit" disabled={busy || !text.trim()} className="rounded-full bg-care px-4 font-bold text-white disabled:opacity-40">
           Send
         </button>
       </form>
     </div>
+  );
+}
+
+function MicIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className={className} aria-hidden>
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+    </svg>
   );
 }
