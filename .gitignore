@@ -40,3 +40,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .superpowers/
+
+# design QA captures
+.shots/
+.impeccable/review/
+.impeccable/questions/
+.impeccable/hook.cache.json

@@ -80,30 +80,30 @@ export function FallWatch({ patientName, onFall }: { patientName: string; onFall
 
   const running = state !== "off";
   return (
-    <div className="mt-6 rounded-xl bg-white p-4">
-      <h3 className="text-lg font-bold">Home fall watch</h3>
-      <p className="mt-1 text-sm text-muted">
+    <div className="mt-6 rounded-lg border border-tape bg-panel p-4">
+      <h2 className="text-lg font-bold">Home fall watch</h2>
+      <p className="mt-1 text-sm text-chalk-dim">
         Video is analysed on this device and never uploaded. Only a fall alert reaches the care team.
       </p>
 
       <label className="mt-3 flex items-start gap-2 text-sm">
-        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} disabled={running} className="mt-1 size-4" />
+        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} disabled={running} className="mt-1 size-4 accent-mgreen" />
         <span>{patientName} agreed to camera fall detection at home.</span>
       </label>
 
-      <div className="relative mt-3 aspect-[4/3] overflow-hidden rounded-lg bg-ink">
+      <div className="relative mt-3 aspect-[4/3] overflow-hidden rounded-md bg-glass">
         <video ref={video} muted playsInline className="absolute inset-0 size-full -scale-x-100 object-cover" />
         <canvas ref={canvas} width={640} height={480} className="absolute inset-0 size-full -scale-x-100" />
-        {!running && <p className="absolute inset-0 grid place-items-center p-4 text-center text-white/80">Camera off</p>}
+        {!running && <p className="absolute inset-0 grid place-items-center p-4 text-center text-chalk-dim">Camera off</p>}
       </div>
 
       <p
         role="status"
-        className={`mt-2 font-bold ${state === "fall" ? "text-red" : state === "down" ? "text-amber" : "text-muted"}`}
+        className={`mt-2 font-bold ${state === "fall" ? "text-mred" : state === "down" ? "text-mamber" : "text-chalk-dim"}`}
       >
         {STATUS[state]}
       </p>
-      {error && <p className="mt-1 text-sm text-red">{error}</p>}
+      {error && <p className="mt-1 text-sm text-mred">{error}</p>}
 
       <div className="mt-3 flex flex-wrap gap-2">
         {running ? (
@@ -113,16 +113,16 @@ export function FallWatch({ patientName, onFall }: { patientName: string; onFall
               stop.current = null;
               setState("off");
             }}
-            className="rounded-lg border border-line px-4 py-2 font-bold"
+            className="rounded-md border border-tape px-4 hover:bg-panel-2 py-2 font-bold"
           >
             Stop camera
           </button>
         ) : (
-          <button onClick={start} disabled={!consent} className="rounded-lg bg-care px-4 py-2 font-bold text-white disabled:opacity-40">
+          <button onClick={start} disabled={!consent} className="rounded-md bg-chalk px-4 py-2 font-bold text-glass hover:bg-white disabled:opacity-40">
             Start fall watch
           </button>
         )}
-        <button onClick={() => onFallRef.current()} disabled={!consent} className="rounded-lg border border-line px-4 py-2 text-sm disabled:opacity-40">
+        <button onClick={() => onFallRef.current()} disabled={!consent} className="rounded-md border border-tape px-4 hover:bg-panel-2 py-2 text-sm disabled:opacity-40">
           Simulate a fall (demo)
         </button>
       </div>

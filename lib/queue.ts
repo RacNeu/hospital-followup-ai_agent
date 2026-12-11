@@ -15,12 +15,17 @@ export function sortQueue<T>(items: T[], get: (t: T) => CheckIn = self): T[] {
   });
 }
 
-/** Needs you: anything red/amber or escalated. On track: green replies awaiting a send. Sent: approved. */
+/**
+ * Needs you: anything red/amber or escalated. On track: green replies awaiting a send, newest check-in per patient only
+ * (an older "doing well" draft must never go out after a newer reply). Sent: approved.
+ */
 export function groupQueue<T>(items: T[], get: (t: T) => CheckIn = self) {
   const sorted = sortQueue(items, get);
+  const newest = new Map<string, number>();
+  for (const t of items) newest.set(get(t).patientId, Math.max(newest.get(get(t).patientId) ?? 0, get(t).day));
   return {
     needs: sorted.filter((t) => get(t).status !== "approved" && (get(t).risk.level !== "green" || get(t).status === "escalated")),
-    onTrack: sorted.filter((t) => get(t).status === "pending" && get(t).risk.level === "green"),
+    onTrack: sorted.filter((t) => get(t).status === "pending" && get(t).risk.level === "green" && get(t).day === newest.get(get(t).patientId)),
     sent: sorted.filter((t) => get(t).status === "approved"),
   };
 }

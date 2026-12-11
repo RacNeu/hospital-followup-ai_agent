@@ -9,24 +9,69 @@
   --color-red: #c2362b;
   --color-amber: #b7791f;
   --color-green: #2f7d5b;
+  /* night-shift board: black glass, tape ruling, liquid-chalk marker */
+  --color-glass: #0b0d0e;
+  --color-panel: #15191b;
+  --color-panel-2: #1d2225;
+  --color-tape: #2c3336;
+  --color-chalk: #e9ece8;
+  --color-chalk-dim: #a3aca8;
+  --color-ghost: #59625f;
+  --color-mred: #ff5a4e;
+  --color-mamber: #ffb547;
+  --color-mgreen: #7fd6a4;
   --font-sans: var(--font-atkinson), system-ui, sans-serif;
+  --font-code: var(--font-hl-mono), ui-monospace, monospace;
+  --font-marker: var(--font-kalam), cursive;
+}
+
+html {
+  color-scheme: dark;
+  scrollbar-color: var(--color-tape) var(--color-glass);
 }
 
 body {
-  background: var(--color-linen);
-  color: var(--color-ink);
+  background: var(--color-glass);
+  color: var(--color-chalk);
   font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: var(--color-mamber);
+  color: var(--color-glass);
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-care);
-  outline-offset: 2px;
+  outline: 3px solid var(--color-chalk);
+  outline-offset: 3px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
-    animation: none !important;
+/* the light patient phone keeps its own focus colour */
+.paper :focus-visible {
+  outline-color: var(--color-care);
+}
+
+/* marker strokes draw on, like liquid chalk on glass; CSS-only so the first paint is already the board */
+.mark {
+  stroke-dasharray: 1;
+  animation: draw 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.ink {
+  animation: ink 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes ink {
+  from {
+    opacity: 0;
+    filter: blur(4px);
   }
 }
 
@@ -44,6 +89,10 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .mark,
+  .ink {
+    animation: none;
+  }
   .reading {
     color: var(--color-muted);
     background: none;

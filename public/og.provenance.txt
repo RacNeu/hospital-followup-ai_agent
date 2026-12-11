@@ -1,0 +1,4 @@
+og.png: screenshot of the Homeward landing page (synthetic patients only).
+Source: http://127.0.0.1:4400/ (production build of this repository)
+Captured: 2026-12-11T19:06Z
+Command: node awwwards/scripts/og.mjs http://127.0.0.1:4400/ --out public/og.png

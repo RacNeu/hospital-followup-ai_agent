@@ -78,7 +78,7 @@ export function PhonePanel({
   }, [messages.length]);
 
   return (
-    <div className="mx-auto flex h-[640px] w-full max-w-[360px] flex-col rounded-[2.5rem] border-[10px] border-ink bg-white shadow-[0_24px_48px_-24px_rgba(29,42,51,0.5)]">
+    <div className="paper mx-auto flex h-[640px] w-full max-w-[360px] flex-col rounded-[2.5rem] border-[10px] border-panel-2 bg-white text-ink shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)]">
       <div className="border-b border-line px-5 pt-5 pb-3">
         <p className="text-lg font-bold">{patient.name}</p>
         <div className="mt-2 grid grid-cols-2 rounded-full bg-linen p-1 text-sm font-bold" role="tablist" aria-label="Conversation">
@@ -88,7 +88,7 @@ export function PhonePanel({
               role="tab"
               aria-selected={mode === m}
               onClick={() => onMode(m)}
-              className={`rounded-full py-1.5 transition-colors duration-150 ${mode === m ? "bg-white shadow-[0_1px_2px_rgba(29,42,51,0.12)]" : "text-muted"}`}
+              className={`rounded-full py-1.5 transition-colors duration-150 ${mode === m ? "bg-white shadow-[0_1px_2px_rgba(29,42,51,0.12)]" : "text-muted hover:bg-white/60 hover:text-ink"}`}
             >
               {m === "care" ? "Care team" : "Companion"}
             </button>
@@ -167,7 +167,7 @@ export function PhonePanel({
           disabled={busy || rec === "transcribing"}
           aria-label={rec === "recording" ? "Stop and send voice message" : "Record a voice reply"}
           className={`grid size-11 shrink-0 place-items-center rounded-full transition-transform duration-100 active:scale-[0.96] disabled:opacity-40 ${
-            rec === "recording" ? "bg-red text-white" : "border border-line text-ink"
+            rec === "recording" ? "bg-red text-white" : "border border-line text-ink hover:border-ink hover:bg-linen"
           }`}
         >
           {rec === "recording" ? <span className="size-3.5 rounded-sm bg-white" /> : <MicIcon className="size-5" />}

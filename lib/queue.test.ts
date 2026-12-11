@@ -19,3 +19,9 @@ test("groups: needs you (red/amber or escalated), on track (green pending), sent
   expect(g.onTrack.map((x) => x.patientId)).toEqual(["a"]);
   expect(g.sent.map((x) => x.patientId)).toEqual(["b"]);
 });
+
+test("on track offers only each patient's newest check-in, so a stale 'doing well' reply is never sent", () => {
+  const items = [c("m", "green", "pending", 1), c("m", "green", "pending", 2), c("m", "red", "pending", 3), c("j", "green", "pending", 3)];
+  const g = groupQueue(items);
+  expect(g.onTrack.map((x) => `${x.patientId}${x.day}`)).toEqual(["j3"]);
+});

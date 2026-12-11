@@ -19,24 +19,24 @@ export function WeightTrend({ points, baseline }: { points: WeightPoint[]; basel
   return (
     <figure className="flex items-center gap-3">
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Weight ${last.kg} kg on day ${last.day}, ${delta >= 0 ? "+" : ""}${delta.toFixed(1)} kg since discharge`}>
-        <line x1={PAD} x2={W - PAD} y1={y(limit)} y2={y(limit)} stroke="var(--color-red)" strokeDasharray="3 3" strokeWidth={1} />
+        <line x1={PAD} x2={W - PAD} y1={y(limit)} y2={y(limit)} stroke="var(--color-mred)" strokeDasharray="3 3" strokeWidth={1} />
         <polyline
           points={points.map((p) => `${x(p.day)},${y(p.kg)}`).join(" ")}
           fill="none"
-          stroke="var(--color-ink)"
+          stroke="var(--color-chalk)"
           strokeWidth={2}
           strokeLinejoin="round"
           strokeLinecap="round"
         />
         {points.map((p) => (
-          <circle key={p.day} cx={x(p.day)} cy={y(p.kg)} r={p === last ? 3.5 : 2} fill={p === last && over ? "var(--color-red)" : "var(--color-ink)"} />
+          <circle key={p.day} cx={x(p.day)} cy={y(p.kg)} r={p === last ? 3.5 : 2} fill={p === last && over ? "var(--color-mred)" : "var(--color-chalk)"} />
         ))}
       </svg>
       <figcaption className="text-sm tabular-nums leading-tight">
-        <b className={over ? "text-red" : ""}>
-          {last.kg.toFixed(1)} kg
+        <b className={over ? "text-mred" : ""}>
+          <span className="font-marker text-xl font-normal">{last.kg.toFixed(1)}</span> kg
         </b>
-        <span className="block text-muted">
+        <span className="block text-chalk-dim">
           {delta >= 0 ? "+" : "−"}
           {Math.abs(delta).toFixed(1)} since discharge
         </span>

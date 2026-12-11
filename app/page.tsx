@@ -1,317 +1,247 @@
-"use client";
-import { useEffect, useState } from "react";
-import { NurseQueue } from "@/components/NurseQueue";
-import { FallWatch } from "@/components/FallWatch";
-import { PhonePanel } from "@/components/PhonePanel";
-import { COMPANION_GREETING, dailyQuestion, EMPTY_ANSWERS, FALL_MESSAGE, seedPatients } from "@/lib/seed";
-import { missedCheckIn } from "@/lib/trend";
-import { companionAlert } from "@/lib/companion";
-import type { CompanionResult } from "@/lib/companion-agent";
-import type { ChatMsg, CheckIn, Patient } from "@/lib/types";
+import Link from "next/link";
+import { Board, DemoPlate } from "@/components/Board";
 
-type Item = { key: string; checkIn: CheckIn };
-type State = {
-  day: number;
-  patients: Patient[];
-  chats: Record<string, ChatMsg[]>;
-  companion: Record<string, ChatMsg[]>;
-  items: Item[];
-  lastWeight: Record<string, number | null>;
-  selected: string;
-};
+const SOURCES = [
+  {
+    text: "AHRQ, Healthcare Cost and Utilization Project, Statistical Brief #278 (2018 data)",
+    href: "https://hcup-us.ahrq.gov/reports/statbriefs/sb278-Conditions-Frequent-Readmissions-By-Payer-2018.jsp",
+  },
+  {
+    text: "AHRQ, Healthcare Cost and Utilization Project, Statistical Brief #230 (2014 data)",
+    href: "https://hcup-us.ahrq.gov/reports/statbriefs/sb230-7-Day-Versus-30-Day-Readmissions.jsp",
+  },
+  {
+    text: "CMS, Hospital Readmissions Reduction Program",
+    href: "https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/hospital-readmissions-reduction-program-hrrp",
+  },
+];
 
-const STORAGE_KEY = "followup-demo-v2";
-const DOT = { red: "bg-red", amber: "bg-amber", green: "bg-green" } as const;
-const TALLY = { red: "call today", amber: "to watch", green: "on track" } as const;
-const fresh = (): State => ({
-  day: 0,
-  patients: seedPatients,
-  chats: Object.fromEntries(seedPatients.map((p) => [p.id, []])),
-  companion: Object.fromEntries(seedPatients.map((p) => [p.id, []])),
-  items: [],
-  lastWeight: Object.fromEntries(seedPatients.map((p) => [p.id, p.baselineWeightKg])),
-  selected: seedPatients[0].id,
-});
+const STEPS = [
+  {
+    title: "Patient replies in her own words",
+    body: "“Setenta kilos. Me cuesta respirar cuando me acuesto y olvidé la pastilla del agua.” Typed or spoken; voice is transcribed in her language.",
+  },
+  {
+    title: "Gemini reads the reply",
+    body: "Pulls out today's answers only: weight 70.0 kg, short of breath lying down, missed furosemide. Anything not said stays empty.",
+  },
+  {
+    title: "Rules set the risk",
+    body: "Up 1 kg in a day or 2 kg since discharge is red. Two amber signs make red. The model never sets this.",
+  },
+  {
+    title: "Gemini drafts the reply",
+    body: "In Spanish, three sentences at most, nothing beyond the discharge plan. Medicine questions cite the FDA label.",
+  },
+  {
+    title: "Nurse decides",
+    body: "Approves the draft, edits it, or books a call today. Nothing the model wrote reaches María before this.",
+  },
+];
 
-export default function Home() {
-  const [s, setS] = useState<State>(fresh);
-  const [busy, setBusy] = useState<Record<string, boolean>>({});
-  const [errors, setErrors] = useState<{ text: string; retry: () => void }[]>([]);
-  const [loaded, setLoaded] = useState(false);
-  const [mode, setMode] = useState<"care" | "companion">("care");
-  const [companionBusy, setCompanionBusy] = useState(false);
-  const [importing, setImporting] = useState(false);
+const RULES = [
+  ["Risk comes from written heart-failure rules.", "Weight gain and red-flag symptoms are counted the same way every time, and the reasons are printed on the card."],
+  ["A nurse approves every message.", "Drafts wait in the queue. The patient only ever sees what a person sent."],
+  ["Emergencies get fixed text, at once.", "Chest pain, breathlessness at rest or fainting shows a pre-written call 911 message in the patient's language, never generated words."],
+  ["Silence is a signal.", "No reply today is amber. Two days without one is red."],
+  ["Medicine answers cite the label.", "Questions are checked against the official FDA drug label, and the link travels with the reply."],
+  ["Crisis words reach a human.", "Mentions of self-harm in the companion chat show the 988 crisis line immediately and alert the nurse."],
+  ["The camera stays home.", "Fall detection is opt-in and runs on the patient's device. Video is never uploaded."],
+];
 
-  async function importFhir() {
-    setImporting(true);
-    try {
-      const res = await fetch("/api/fhir");
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
-      const incoming = (data.patients as Patient[]).filter((p) => !s.patients.some((x) => x.id === p.id));
-      setS((st) => ({
-        ...st,
-        patients: [...st.patients, ...incoming],
-        chats: { ...st.chats, ...Object.fromEntries(incoming.map((p) => [p.id, []])) },
-        companion: { ...st.companion, ...Object.fromEntries(incoming.map((p) => [p.id, []])) },
-      }));
-    } catch (e) {
-      setErrors((er) => [...er, { text: `Hospital records import: ${e instanceof Error ? e.message : "failed"}`, retry: importFhir }]);
-    } finally {
-      setImporting(false);
-    }
-  }
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) setS(JSON.parse(saved));
-    } catch {}
-    setLoaded(true);
-  }, []);
-  useEffect(() => {
-    if (loaded) localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
-  }, [s, loaded]);
-
-  const push = (id: string, ...msgs: ChatMsg[]) =>
-    setS((st) => ({ ...st, chats: { ...st.chats, [id]: [...st.chats[id], ...msgs] } }));
-
-  async function checkIn(p: Patient, day: number, patientText: string, history: ChatMsg[], prevWeightKg: number | null) {
-    setBusy((b) => ({ ...b, [p.id]: true }));
-    try {
-      const res = await fetch("/api/checkin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patient: p, day, patientText, history, prevWeightKg }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
-      const c = data as CheckIn;
-      setS((st) => ({
-        ...st,
-        items: [...st.items, { key: `${p.id}-${day}-${Date.now()}`, checkIn: c }],
-        lastWeight: c.answers.weightKg !== null ? { ...st.lastWeight, [p.id]: c.answers.weightKg } : st.lastWeight,
-        chats: c.risk.emergency
-          ? { ...st.chats, [p.id]: [...st.chats[p.id], { from: "system", text: c.draftReply, day }] }
-          : st.chats,
-      }));
-    } catch (e) {
-      const text = `${p.name}, day ${day}: ${e instanceof Error ? e.message : "check-in failed"}`;
-      const retry = () => {
-        setErrors((er) => er.filter((x) => x.text !== text));
-        checkIn(p, day, patientText, history, prevWeightKg);
-      };
-      setErrors((er) => [...er, { text, retry }]);
-    } finally {
-      setBusy((b) => ({ ...b, [p.id]: false }));
-    }
-  }
-
-  function advance() {
-    const day = s.day + 1;
-    setS((st) => ({ ...st, day }));
-    for (const p of s.patients) {
-      const q: ChatMsg = { from: "agent", text: dailyQuestion(p), day };
-      const answer = p.script[day];
-      if (!answer) {
-        // shortcut: in the demo "no scripted reply" stands for "no reply by noon"
-        push(p.id, q);
-        setS((st) => ({
-          ...st,
-          items: [...st.items, { key: `${p.id}-${day}-missed`, checkIn: missedCheckIn(p, day, st.items.map((i) => i.checkIn)) }],
-        }));
-        continue;
-      }
-      const a: ChatMsg = { from: "patient", text: answer, day };
-      push(p.id, q, a);
-      checkIn(p, day, answer, [...s.chats[p.id], q], s.lastWeight[p.id]);
-    }
-  }
-
-  function send(text: string, voice?: boolean) {
-    const p = s.patients.find((x) => x.id === s.selected)!;
-    const day = Math.max(s.day, 1);
-    const msg: ChatMsg = { from: "patient", text, day, ...(voice && { voice }) };
-    push(p.id, msg);
-    checkIn(p, day, text, s.chats[p.id], s.lastWeight[p.id]);
-  }
-
-  async function talk(text: string, voice?: boolean) {
-    const p = s.patients.find((x) => x.id === s.selected)!;
-    const day = Math.max(s.day, 1);
-    const history = s.companion[p.id];
-    const msg: ChatMsg = { from: "patient", text, day, ...(voice && { voice }) };
-    const addTo = (id: string, m: ChatMsg) => setS((st) => ({ ...st, companion: { ...st.companion, [id]: [...st.companion[id], m] } }));
-    addTo(p.id, msg);
-    setCompanionBusy(true);
-    try {
-      const res = await fetch("/api/companion", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patient: p, history, text }),
-      });
-      const r = await res.json();
-      if (!res.ok) throw new Error(r.error ?? `HTTP ${res.status}`);
-      const out = r as CompanionResult;
-      addTo(p.id, { from: out.flag === "crisis" ? "system" : "agent", text: out.reply, day });
-      if (out.flag === "crisis" || out.flag === "distress") {
-        const c = companionAlert(p, day, out.flag, out.noteForNurse ?? "Raised from companion chat.", out.nurseMessage ?? "");
-        setS((st) => ({ ...st, items: [...st.items, { key: `${p.id}-companion-${Date.now()}`, checkIn: c }] }));
-      }
-      // medical questions are never answered by the companion: they go through the check-in agent to the nurse
-      if (out.flag === "clinical") checkIn(p, day, text, s.chats[p.id], s.lastWeight[p.id]);
-    } catch (e) {
-      setErrors((er) => [...er, { text: `Companion, ${p.name}: ${e instanceof Error ? e.message : "failed"}`, retry: () => talk(text, voice) }]);
-    } finally {
-      setCompanionBusy(false);
-    }
-  }
-
-  function update(key: string, patch: Partial<CheckIn>, reply?: string) {
-    setS((st) => {
-      const item = st.items.find((i) => i.key === key)!;
-      const id = item.checkIn.patientId;
-      return {
-        ...st,
-        items: st.items.map((i) => (i.key === key ? { ...i, checkIn: { ...i.checkIn, ...patch } } : i)),
-        chats: reply ? { ...st.chats, [id]: [...st.chats[id], { from: "nurse", text: reply, day: item.checkIn.day }] } : st.chats,
-      };
-    });
-  }
-
-  const selected = s.patients.find((p) => p.id === s.selected) ?? s.patients[0];
-  const openItems = s.items.filter((i) => i.checkIn.status !== "approved").map((i) => i.checkIn);
-  const tally = (["red", "amber", "green"] as const).map((l) => [l, openItems.filter((c) => c.risk.level === l).length] as const);
-  const latest = (id: string) => s.items.filter((i) => i.checkIn.patientId === id).at(-1)?.checkIn.risk.level;
-  const reading = s.patients.filter((p) => busy[p.id]);
-  const anyBusy = Object.values(busy).some(Boolean);
-
-  function fall() {
-    const day = Math.max(s.day, 1);
-    const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const text = FALL_MESSAGE[selected.language] ?? FALL_MESSAGE.en;
-    const c: CheckIn = {
-      patientId: selected.id,
-      day,
-      answers: EMPTY_ANSWERS,
-      risk: { level: "red", emergency: true, reasons: ["Possible fall detected by home camera"] },
-      draftReply: text,
-      nurseSummary: `Home camera detected a possible fall at ${time}: fast drop, then lying on the floor for 3+ seconds. Call the patient now.`,
-      labelSources: [],
-      status: "escalated",
-    };
-    setS((st) => ({
-      ...st,
-      items: [...st.items, { key: `${selected.id}-fall-${Date.now()}`, checkIn: c }],
-      chats: { ...st.chats, [selected.id]: [...st.chats[selected.id], { from: "system", text, day }] },
-    }));
-  }
-
+export default function Landing() {
   return (
-    <main className="mx-auto max-w-[1280px] px-5 py-6 lg:px-8">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
-        <div>
-          <p className="font-bold text-care">Homeward · heart-failure follow-up</p>
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-            {s.day === 0 ? "Discharged today" : `Day ${s.day} after discharge`}
-          </h1>
-        </div>
-        <div className="flex gap-2">
-          <button
-            onClick={advance}
-            disabled={anyBusy}
-            className="rounded-lg bg-ink px-5 py-3 font-bold text-white transition-[transform,opacity] duration-100 active:scale-[0.97] disabled:opacity-40"
-          >
-            {s.day === 0 ? "Start day 1 check-ins" : `Advance to day ${s.day + 1}`}
-          </button>
-          <button
-            onClick={() => {
-              setS(fresh());
-              setErrors([]);
-            }}
-            className="rounded-lg border border-line bg-white px-4 py-3 font-bold"
-          >
-            Reset demo
-          </button>
-        </div>
-        <button
-          onClick={importFhir}
-          disabled={importing || s.patients.some((p) => p.id.startsWith("fhir-"))}
-          className="text-sm font-bold text-care underline underline-offset-4 disabled:text-muted disabled:no-underline"
-        >
-          {importing
-            ? "Reading hospital records…"
-            : s.patients.some((p) => p.id.startsWith("fhir-"))
-              ? `Imported ${s.patients.filter((p) => p.id.startsWith("fhir-")).length} patients from the hospital record (FHIR)`
-              : "Import patients from the hospital record (FHIR)"}
-        </button>
+    <>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-10 focus:rounded focus:bg-chalk focus:px-4 focus:py-2 focus:text-glass">
+        Skip to content
+      </a>
+      <header className="mx-auto flex max-w-[1360px] items-center justify-between gap-6 px-5 py-4 md:px-8">
+        <Link href="/" className="group -m-2 flex items-center gap-2.5 p-2 text-lg font-bold" aria-current="page">
+          <svg viewBox="0 0 24 24" className="size-6 origin-left text-mred transition-transform duration-150 group-hover:scale-x-125" aria-hidden>
+            <path d="M3 12 H8 L10 7 L13 17 L15 12 H21" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          Homeward
+        </Link>
+        <nav aria-label="Sections" className="flex items-center gap-5 text-[15px] text-chalk-dim">
+          <a href="#how" className="hidden py-2 underline-offset-4 hover:text-chalk hover:underline sm:inline">
+            How it works
+          </a>
+          <a href="#safety" className="hidden py-2 underline-offset-4 hover:text-chalk hover:underline sm:inline">
+            Safety
+          </a>
+          <Link href="/demo" className="py-2 font-bold text-chalk underline decoration-tape underline-offset-4 hover:decoration-chalk">
+            Live demo
+          </Link>
+        </nav>
       </header>
 
-      {errors.length > 0 && (
-        <div role="alert" className="mt-4 rounded-lg border border-red bg-white p-3 text-red">
-          {errors.map((e, i) => (
-            <p key={i}>
-              {e.text}{" "}
-              <button onClick={e.retry} className="font-bold underline">
-                Retry
-              </button>
+      <main id="main">
+        {/* first viewport: the board */}
+        <section className="mx-auto max-w-[1360px] md:px-8" aria-labelledby="title">
+          <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5 px-5 pb-6 pt-4 md:px-0 md:pt-6">
+            <div className="max-w-[44rem]">
+              <h1 id="title" className="text-[clamp(2.2rem,4.6vw,4.1rem)] font-extrabold leading-[1.02] tracking-[-0.03em] text-balance">
+                Catch the patient slipping on day 3, not in the ER on day 6.
+              </h1>
+              <p className="mt-4 max-w-[38rem] text-lg leading-relaxed text-chalk-dim text-pretty">
+                Homeward checks in every day after a heart-failure discharge, in the patient&apos;s own language. Written rules flag who is
+                getting worse, and a nurse approves every reply.
+              </p>
+            </div>
+            <DemoPlate id="primary-action" />
+          </div>
+          <Board />
+          <p className="px-5 pt-3 text-sm text-chalk-dim md:px-0">
+            Pick a day on the rail. These are the demo&apos;s synthetic patients, not real people.
+          </p>
+        </section>
+
+        {/* why the first week */}
+        <section className="mx-auto mt-28 grid max-w-[1360px] gap-10 px-5 md:mt-40 md:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] md:px-8" aria-labelledby="why">
+          <div>
+            <h2 id="why" className="text-[clamp(1.6rem,2.6vw,2.2rem)] font-bold leading-tight tracking-[-0.02em]">
+              The first week is where it goes wrong.
+            </h2>
+            <p className="mt-6 text-[clamp(1.35rem,2.4vw,2rem)] leading-[1.35] text-chalk-dim text-pretty">
+              Within 30 days,{" "}
+              <strong className="font-marker text-[1.35em] font-bold text-chalk">22.9%</strong>{" "}
+              <span className="text-chalk">of Medicare heart-failure hospital stays end in another admission.</span>
+              <sup>
+                <a href="#src-1" className="ml-0.5 inline-block px-1.5 py-1 text-base text-chalk-dim underline decoration-tape underline-offset-2 transition-colors duration-150 hover:text-chalk hover:decoration-chalk">
+                  1
+                </a>
+              </sup>{" "}
+              About <strong className="font-marker text-[1.35em] font-bold text-chalk">a third</strong> of those come back within the first
+              7 days.
+              <sup>
+                <a href="#src-2" className="ml-0.5 inline-block px-1.5 py-1 text-base text-chalk-dim underline decoration-tape underline-offset-2 transition-colors duration-150 hover:text-chalk hover:decoration-chalk">
+                  2
+                </a>
+              </sup>{" "}
+              Heart failure is also one of the conditions Medicare reduces hospital payments for, by up to 3%.
+              <sup>
+                <a href="#src-3" className="ml-0.5 inline-block px-1.5 py-1 text-base text-chalk-dim underline decoration-tape underline-offset-2 transition-colors duration-150 hover:text-chalk hover:decoration-chalk">
+                  3
+                </a>
+              </sup>
             </p>
-          ))}
-          <button onClick={() => setErrors([])} className="mt-1 text-sm underline">
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      <div className="mt-6 grid gap-8 lg:grid-cols-[380px_1fr]">
-        <section aria-label="Patient phone">
-          <div className="mb-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Choose patient">
-            {s.patients.map((p) => (
-              <button
-                key={p.id}
-                role="tab"
-                aria-selected={p.id === selected.id}
-                onClick={() => setS((st) => ({ ...st, selected: p.id }))}
-                className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold ${p.id === selected.id ? "bg-ink text-white" : "bg-white"}`}
-              >
-                {latest(p.id) && <span className={`size-2 rounded-full ${DOT[latest(p.id)!]}`} aria-label={`latest: ${latest(p.id)}`} />}
-                {p.name.split(" ")[0]}
-              </button>
+            <p className="mt-6 max-w-[40rem] text-lg leading-relaxed text-chalk-dim">
+              The warning signs usually show up at home first: a kilo or two of fluid, a pillow added at night, a missed water pill. Nobody
+              is there to see them, and a nurse cannot call everyone every day.
+            </p>
+          </div>
+          <ol className="self-end border-t border-tape pt-4 text-sm leading-relaxed text-chalk-dim" aria-label="Sources">
+            {SOURCES.map((s, i) => (
+              <li key={s.href} id={`src-${i + 1}`} className="flex gap-3 py-1.5">
+                <span className="font-code text-chalk">{i + 1}</span>
+                <a href={s.href} className="underline decoration-tape underline-offset-4 hover:text-chalk hover:decoration-chalk">
+                  {s.text}
+                </a>
+              </li>
             ))}
-          </div>
-          <PhonePanel
-            patient={selected}
-            mode={mode}
-            onMode={setMode}
-            messages={(mode === "care" ? s.chats : s.companion)[selected.id] ?? []}
-            intro={mode === "companion" ? (COMPANION_GREETING[selected.language] ?? COMPANION_GREETING.en)(selected.name.split(" ")[0]) : undefined}
-            busy={mode === "care" ? !!busy[selected.id] : companionBusy}
-            onSend={mode === "care" ? send : talk}
-          />
-          <FallWatch key={selected.id} patientName={selected.name} onFall={fall} />
+          </ol>
         </section>
 
-        <section aria-label="Nurse queue" className="min-w-0">
-          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-2xl font-bold">Nurse queue</h2>
-            <ul className="flex gap-4 tabular-nums" aria-label="Open items by risk">
-              {tally.map(([l, n]) => (
-                <li key={l} className="flex items-center gap-1.5">
-                  <span className={`h-4 w-1.5 rounded-sm ${DOT[l]}`} aria-hidden />
-                  <b>{n}</b> <span className="text-muted">{TALLY[l]}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <NurseQueue
-            items={s.items}
-            patients={s.patients}
-            reading={reading}
-            onApprove={(key, reply) => update(key, reply ? { status: "approved", draftReply: reply } : { status: "approved" }, reply)}
-            onEscalate={(key) => update(key, { status: "escalated" })}
-          />
+        {/* one reply, start to finish */}
+        <section id="how" className="mx-auto mt-28 max-w-[1360px] scroll-mt-8 px-5 md:mt-40 md:px-8" aria-labelledby="how-title">
+          <h2 id="how-title" className="max-w-[40rem] text-[clamp(1.6rem,2.6vw,2.2rem)] font-bold leading-tight tracking-[-0.02em]">
+            One reply, from María&apos;s phone to a nurse&apos;s decision.
+          </h2>
+          <ol className="mt-10 grid border-y border-tape md:grid-cols-5">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="border-tape py-6 max-md:border-t max-md:first:border-t-0 md:border-l md:px-5 md:first:border-l-0 md:first:pl-0">
+                <p className="font-marker text-3xl text-chalk-dim" aria-hidden>
+                  {i + 1}
+                </p>
+                <h3 className="mt-3 text-lg font-bold">{s.title}</h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-chalk-dim">{s.body}</p>
+              </li>
+            ))}
+          </ol>
         </section>
+
+        {/* what the agent may not do */}
+        <section id="safety" className="mx-auto mt-28 grid max-w-[1360px] scroll-mt-8 gap-10 px-5 md:mt-40 md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] md:px-8" aria-labelledby="safety-title">
+          <div>
+            <h2 id="safety-title" className="text-[clamp(1.6rem,2.6vw,2.2rem)] font-bold leading-tight tracking-[-0.02em] md:sticky md:top-10">
+              Where the agent is not allowed to decide.
+            </h2>
+          </div>
+          <ul className="border-t border-tape">
+            {RULES.map(([rule, why]) => (
+              <li key={rule} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-4 gap-y-1 border-b border-tape py-5 sm:grid-cols-[1.5rem_minmax(0,16rem)_minmax(0,1fr)] sm:gap-x-6">
+                <svg viewBox="0 0 20 20" className="mt-1 size-5 text-chalk-dim max-sm:row-span-2" aria-hidden>
+                  <path d="M3 11 L8 16 L17 4" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <p className="font-bold">{rule}</p>
+                <p className="text-[15px] leading-relaxed text-chalk-dim">{why}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* the patient side stays paper-light */}
+        <section className="mx-auto mt-28 grid max-w-[1360px] items-center gap-12 px-5 md:mt-40 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:px-8" aria-labelledby="patient-title">
+          <PhoneSample />
+          <div>
+            <h2 id="patient-title" className="max-w-[30rem] text-[clamp(1.6rem,2.6vw,2.2rem)] font-bold leading-tight tracking-[-0.02em]">
+              For the patient, it is one friendly question a day.
+            </h2>
+            <p className="mt-5 max-w-[36rem] text-lg leading-relaxed text-chalk-dim">
+              The nurse&apos;s board is dark for long shifts. The patient&apos;s side is the opposite: white, large type, plain words, in Spanish,
+              Tagalog or English. Patients can type or just talk.
+            </p>
+            <p className="mt-4 max-w-[36rem] text-lg leading-relaxed text-chalk-dim">
+              A companion chat explains their own discharge plan, reminds them of medicine times and the next visit, and keeps them company
+              on a hard day. It says plainly that it is an AI, and it hands medical questions to the nurse.
+            </p>
+          </div>
+        </section>
+
+        {/* close */}
+        <section className="mx-auto mt-28 max-w-[1360px] px-5 pb-10 md:mt-40 md:px-8" aria-labelledby="close-title">
+          <div className="border-t border-tape pt-12">
+            <h2 id="close-title" className="max-w-[46rem] text-[clamp(1.9rem,3.6vw,3.2rem)] font-extrabold leading-[1.05] tracking-[-0.03em] text-balance">
+              Run a week of follow‑up in two minutes.
+            </h2>
+            <p className="mt-4 max-w-[40rem] text-lg leading-relaxed text-chalk-dim">
+              Advance the days, reply as a patient by text or voice, approve drafts as the nurse, and import heart-failure patients from a
+              FHIR test server.
+            </p>
+            <DemoPlate className="mt-8" />
+          </div>
+        </section>
+      </main>
+
+      <footer className="mx-auto max-w-[1360px] border-t border-tape px-5 py-8 text-sm leading-relaxed text-chalk-dim md:px-8">
+        <p>
+          Built for Agent Stack 48, December 2026, with Gemini through the AI SDK, openFDA drug labels, FHIR R4 (SMART Health IT sandbox),
+          MediaPipe Pose and Next.js.
+        </p>
+        <p className="mt-1">All patients shown are synthetic. Homeward is a prototype and does not give medical advice.</p>
+      </footer>
+    </>
+  );
+}
+
+function PhoneSample() {
+  return (
+    <div className="paper mx-auto w-full max-w-[340px] rounded-[2.4rem] border-[9px] border-panel-2 bg-white text-ink shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)]" aria-label="Example patient conversation in Spanish" role="img">
+      <div className="border-b border-line px-5 pb-3 pt-5">
+        <p className="text-lg font-bold">María García</p>
+        <p className="text-sm text-muted">Messages from your heart-failure care team</p>
       </div>
-    </main>
+      <div className="space-y-3 px-4 py-5 text-[17px] leading-snug">
+        <p className="mr-8 rounded-2xl rounded-bl-sm bg-linen px-4 py-2.5">
+          ¡Buenos días María! ¿Cuánto pesa esta mañana? ¿Le cuesta respirar al acostarse?
+        </p>
+        <p className="ml-10 rounded-2xl rounded-br-sm bg-care px-4 py-2.5 text-white">
+          70,0 kilos. Me cuesta respirar cuando me acuesto.
+        </p>
+        <p className="mr-8 rounded-2xl rounded-bl-sm bg-linen px-4 py-2.5">
+          Gracias, María. Su enfermera la llamará hoy mismo para revisarlo.
+        </p>
+      </div>
+    </div>
   );
 }
