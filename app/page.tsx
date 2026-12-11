@@ -40,6 +40,27 @@ export default function Home() {
   const [loaded, setLoaded] = useState(false);
   const [mode, setMode] = useState<"care" | "companion">("care");
   const [companionBusy, setCompanionBusy] = useState(false);
+  const [importing, setImporting] = useState(false);
+
+  async function importFhir() {
+    setImporting(true);
+    try {
+      const res = await fetch("/api/fhir");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+      const incoming = (data.patients as Patient[]).filter((p) => !s.patients.some((x) => x.id === p.id));
+      setS((st) => ({
+        ...st,
+        patients: [...st.patients, ...incoming],
+        chats: { ...st.chats, ...Object.fromEntries(incoming.map((p) => [p.id, []])) },
+        companion: { ...st.companion, ...Object.fromEntries(incoming.map((p) => [p.id, []])) },
+      }));
+    } catch (e) {
+      setErrors((er) => [...er, { text: `Hospital records import: ${e instanceof Error ? e.message : "failed"}`, retry: importFhir }]);
+    } finally {
+      setImporting(false);
+    }
+  }
 
   useEffect(() => {
     try {
@@ -213,6 +234,17 @@ export default function Home() {
             Reset demo
           </button>
         </div>
+        <button
+          onClick={importFhir}
+          disabled={importing || s.patients.some((p) => p.id.startsWith("fhir-"))}
+          className="text-sm font-bold text-care underline underline-offset-4 disabled:text-muted disabled:no-underline"
+        >
+          {importing
+            ? "Reading hospital records…"
+            : s.patients.some((p) => p.id.startsWith("fhir-"))
+              ? `Imported ${s.patients.filter((p) => p.id.startsWith("fhir-")).length} patients from the hospital record (FHIR)`
+              : "Import patients from the hospital record (FHIR)"}
+        </button>
       </header>
 
       {errors.length > 0 && (
@@ -233,7 +265,7 @@ export default function Home() {
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[380px_1fr]">
         <section aria-label="Patient phone">
-          <div className="mb-3 flex gap-1.5" role="tablist" aria-label="Choose patient">
+          <div className="mb-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Choose patient">
             {s.patients.map((p) => (
               <button
                 key={p.id}
