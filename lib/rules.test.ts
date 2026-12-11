@@ -69,6 +69,11 @@ describe("assessRisk", () => {
     expect(assessRisk(patient, { ...normal, missedMeds: ["lisinopril"] }, 80).level).toBe("green");
   });
 
+  test("medicine question is amber so a nurse answers it", () => {
+    const r = assessRisk(patient, { ...normal, medQuestion: "Can I take ibuprofen?" }, 80);
+    expect(r).toMatchObject({ level: "amber", reasons: ["Medicine question to answer"] });
+  });
+
   test("missed diuretic is amber", () => {
     expect(assessRisk(patient, { ...normal, missedMeds: ["Furosemide 40mg"] }, 80).level).toBe("amber");
   });

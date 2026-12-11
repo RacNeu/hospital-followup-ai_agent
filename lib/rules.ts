@@ -30,7 +30,9 @@ export function assessRisk(patient: Patient, a: Answers, prevWeightKg: number | 
   const missedDiuretic = a.missedMeds.find((m) => diuretics.some((d) => m.toLowerCase().includes(d)));
   if (missedDiuretic) amber.push(`Missed water pill (${missedDiuretic})`);
 
-  const reasons = [...red, ...amber];
-  const level = red.length > 0 || amber.length >= 2 ? "red" : amber.length === 1 ? "amber" : "green";
+  // a medicine question needs a nurse's answer but is not a warning sign, so it never escalates to red
+  const question = a.medQuestion ? ["Medicine question to answer"] : [];
+  const reasons = [...red, ...amber, ...question];
+  const level = red.length > 0 || amber.length >= 2 ? "red" : amber.length + question.length > 0 ? "amber" : "green";
   return { level, emergency, reasons };
 }
