@@ -87,7 +87,7 @@ export function FallWatch({ patientName, onFall }: { patientName: string; onFall
       </p>
 
       <label className="mt-3 flex items-start gap-2 text-sm">
-        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} disabled={running} className="mt-1 size-4 accent-mgreen" />
+        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} disabled={running} className="mt-1 size-4 accent-chalk" />
         <span>{patientName} agreed to camera fall detection at home.</span>
       </label>
 

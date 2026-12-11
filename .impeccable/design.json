@@ -1,0 +1,549 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T19:15:50.506Z",
+  "title": "Design System: Homeward",
+  "extensions": {
+    "colorMeta": {
+      "glass": {
+        "role": "neutral",
+        "displayName": "Black Glass",
+        "canonical": "#0b0d0e",
+        "oklch": "oklch(15.7% 0.004 229.1)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242526",
+          "#414243",
+          "#5f6263",
+          "#808384",
+          "#a3a5a6",
+          "#c7c9ca",
+          "#edefef"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Lifted Panel",
+        "canonical": "#15191b",
+        "oklch": "oklch(21.0% 0.007 229.3)",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#232526",
+          "#404244",
+          "#5e6264",
+          "#7e8386",
+          "#a1a6a8",
+          "#c6cacb",
+          "#eceff0"
+        ]
+      },
+      "panel-2": {
+        "role": "neutral",
+        "displayName": "Panel Hover",
+        "canonical": "#1d2225",
+        "oklch": "oklch(24.8% 0.009 234.1)",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#232527",
+          "#3f4345",
+          "#5d6265",
+          "#7d8387",
+          "#a1a6a9",
+          "#c6cacc",
+          "#eceff1"
+        ]
+      },
+      "tape": {
+        "role": "neutral",
+        "displayName": "Lab Tape",
+        "canonical": "#2c3336",
+        "oklch": "oklch(31.6% 0.011 225.4)",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#232627",
+          "#3e4345",
+          "#5c6265",
+          "#7c8487",
+          "#a0a6a9",
+          "#c5cacc",
+          "#ebeff1"
+        ]
+      },
+      "chalk": {
+        "role": "neutral",
+        "displayName": "Chalk",
+        "canonical": "#e9ece8",
+        "oklch": "oklch(94.0% 0.006 137.8)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242524",
+          "#414240",
+          "#60625f",
+          "#808380",
+          "#a3a6a3",
+          "#c8cac7",
+          "#eeefed"
+        ]
+      },
+      "chalk-dim": {
+        "role": "neutral",
+        "displayName": "Dim Chalk",
+        "canonical": "#a3aca8",
+        "oklch": "oklch(73.6% 0.012 167.7)",
+        "tonalRamp": [
+          "#0a0c0b",
+          "#232624",
+          "#3e4341",
+          "#5c6360",
+          "#7c8581",
+          "#a0a7a4",
+          "#c5cbc8",
+          "#ebefee"
+        ]
+      },
+      "ghost": {
+        "role": "neutral",
+        "displayName": "Ghost",
+        "canonical": "#59625f",
+        "oklch": "oklch(48.7% 0.012 173.8)",
+        "tonalRamp": [
+          "#0a0c0b",
+          "#232625",
+          "#3e4342",
+          "#5c6361",
+          "#7b8582",
+          "#9fa7a4",
+          "#c5cbc9",
+          "#ebf0ee"
+        ]
+      },
+      "mred": {
+        "role": "primary",
+        "displayName": "Marker Red",
+        "canonical": "#ff5a4e",
+        "oklch": "oklch(68.7% 0.203 27.8)",
+        "tonalRamp": [
+          "#1c0202",
+          "#470c09",
+          "#781b17",
+          "#ac2b25",
+          "#e13f37",
+          "#fa786a",
+          "#ffa99c",
+          "#ffdacf"
+        ]
+      },
+      "mamber": {
+        "role": "primary",
+        "displayName": "Marker Amber",
+        "canonical": "#ffb547",
+        "oklch": "oklch(82.4% 0.149 73.3)",
+        "tonalRamp": [
+          "#140800",
+          "#381f00",
+          "#5f3800",
+          "#8a5300",
+          "#b67100",
+          "#d29948",
+          "#edc187",
+          "#ffe9c1"
+        ]
+      },
+      "mgreen": {
+        "role": "secondary",
+        "displayName": "Settled Green",
+        "canonical": "#7fd6a4",
+        "oklch": "oklch(80.7% 0.111 157.5)",
+        "tonalRamp": [
+          "#020f07",
+          "#0c2c1b",
+          "#1b4d33",
+          "#2b714c",
+          "#3f9668",
+          "#74b68f",
+          "#a5d7b8",
+          "#d6f9e3"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper White",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "linen": {
+        "role": "neutral",
+        "displayName": "Linen",
+        "canonical": "#eef2f1",
+        "oklch": "oklch(95.8% 0.004 179.7)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242525",
+          "#404242",
+          "#5f6261",
+          "#808382",
+          "#a3a6a5",
+          "#c7cac9",
+          "#edefee"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1d2a33",
+        "oklch": "oklch(27.7% 0.024 239.0)",
+        "tonalRamp": [
+          "#090c0d",
+          "#20262a",
+          "#3b4349",
+          "#57636c",
+          "#76858f",
+          "#9aa7b0",
+          "#c1cbd2",
+          "#e9f0f5"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Slate",
+        "canonical": "#5b6b75",
+        "oklch": "oklch(51.8% 0.025 235.4)",
+        "tonalRamp": [
+          "#090c0d",
+          "#20262a",
+          "#3a4349",
+          "#56636b",
+          "#75858f",
+          "#9aa7b0",
+          "#c0cbd2",
+          "#e8f0f5"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Paper Line",
+        "canonical": "#d5dedc",
+        "oklch": "oklch(89.3% 0.010 181.4)",
+        "tonalRamp": [
+          "#0a0b0b",
+          "#232625",
+          "#3e4342",
+          "#5c6361",
+          "#7c8483",
+          "#a0a7a5",
+          "#c5cac9",
+          "#ecefee"
+        ]
+      },
+      "care": {
+        "role": "tertiary",
+        "displayName": "Care Blue",
+        "canonical": "#1f5f8b",
+        "oklch": "oklch(46.7% 0.096 243.1)",
+        "tonalRamp": [
+          "#030c14",
+          "#112738",
+          "#234560",
+          "#36668a",
+          "#4c89b7",
+          "#7babd2",
+          "#a9ceed",
+          "#d8f2ff"
+        ]
+      },
+      "red": {
+        "role": "tertiary",
+        "displayName": "Urgent Red",
+        "canonical": "#c2362b",
+        "oklch": "oklch(54.4% 0.179 28.9)",
+        "tonalRamp": [
+          "#1a0302",
+          "#44110d",
+          "#72231c",
+          "#a4362c",
+          "#d84d3f",
+          "#f17f70",
+          "#ffaea1",
+          "#ffdcd2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Landing headline on the board's header strip; the closing call one step down."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section heads."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Patient names, step and rule titles."
+      },
+      "body-lede": {
+        "displayName": "Body lede",
+        "purpose": "Landing paragraphs, chalk-dim, 36-44rem measure."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Step bodies, rule explanations, agent log, nav. Tabular numerals."
+      },
+      "note": {
+        "displayName": "Note",
+        "purpose": "Reasons written beside a weight in a board cell."
+      },
+      "marker": {
+        "displayName": "Marker",
+        "purpose": "Kalam handwritten weights in board cells; numbers and marks only."
+      },
+      "marker-stat": {
+        "displayName": "Marker stat",
+        "purpose": "Sourced figures inside a sentence, in chalk."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Bed codes, source numbers, board legends."
+      },
+      "phone-body": {
+        "displayName": "Phone body",
+        "purpose": "Every bubble on the light patient phone."
+      }
+    },
+    "shadows": [
+      {
+        "name": "plate-lift",
+        "value": "0 10px 24px -12px rgba(233,236,232,0.45)",
+        "purpose": "The 'Open the live demo' magnet plate only."
+      },
+      {
+        "name": "phone-drop",
+        "value": "0 30px 60px -30px rgba(0,0,0,0.9)",
+        "purpose": "The patient phone, an object set on the glass."
+      },
+      {
+        "name": "switch-thumb",
+        "value": "0 1px 2px rgba(29,42,51,0.12)",
+        "purpose": "Selected segment of the phone's conversation switch (paper scope)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-marker",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The one curve for drawing and inking."
+      },
+      {
+        "name": "mark-draw",
+        "value": "stroke-dashoffset 1 -> 0, 900ms ease-marker (circle 1100ms)",
+        "purpose": "State marks and María's red circle draw on like marker. Off under reduced motion."
+      },
+      {
+        "name": "ink",
+        "value": "opacity 0 + blur(4px) -> visible, 600ms ease-marker, staggered",
+        "purpose": "Weights, reasons and log lines of a redrawn day. Off under reduced motion."
+      },
+      {
+        "name": "state-feedback",
+        "value": "colors 150ms; press scale(0.97) 100ms",
+        "purpose": "Hover and press feedback on controls."
+      },
+      {
+        "name": "reading-shimmer",
+        "value": "text gradient sweep, 2.4s linear infinite",
+        "purpose": "Demo queue only, while the agent reads a reply; static muted text under reduced motion."
+      },
+      {
+        "name": "idle",
+        "value": "none",
+        "purpose": "idleMotion is false by decision: the board is at rest. Grid columns snap."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ],
+    "layout": {
+      "frame": "max-width 1360px; padding-inline 20px, 32px from md",
+      "boardGrid": "13rem legend + 7 days; days <= chosen 1.5fr, later 0.55fr; snaps on change"
+    },
+    "idleMotion": false
+  },
+  "components": [
+    {
+      "name": "Primary Button / Demo Plate",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Chalk plate on glass; the demo plate adds a faint chalk lift and a drawn arrow.",
+      "html": "<a class=\"ds-btn ds-plate\" href=\"#\">Open the live demo <svg viewBox=\"0 0 20 20\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M3 10 H16 M11 4 L17 10 L11 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></a>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:12px;border-radius:6px;padding:12px 20px;font:700 17px/1.2 var(--font-sans,'Atkinson Hyperlegible Next',system-ui,sans-serif);transition:transform 150ms,background-color 150ms;cursor:pointer;border:0}.ds-plate{background:var(--color-chalk,#e9ece8);color:var(--color-glass,#0b0d0e);text-decoration:none;box-shadow:0 10px 24px -12px rgba(233,236,232,0.45)}.ds-plate:hover{background:#fff}.ds-plate svg{transition:transform 150ms}.ds-plate:hover svg{transform:translateX(4px)}.ds-plate:active{transform:scale(0.97)}.ds-plate:focus-visible{outline:3px solid var(--color-chalk,#e9ece8);outline-offset:3px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Tape-outlined control on glass.",
+      "html": "<button class=\"ds-btn ds-btn-secondary\">Reset demo</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:12px;border-radius:6px;padding:12px 20px;font:700 17px/1.2 var(--font-sans,'Atkinson Hyperlegible Next',system-ui,sans-serif);transition:transform 150ms,background-color 150ms;cursor:pointer;border:0}.ds-btn-secondary{background:transparent;color:var(--color-chalk,#e9ece8);border:1px solid var(--color-tape,#2c3336);padding:12px 16px;font-size:16px}.ds-btn-secondary:hover{background:var(--color-panel-2,#1d2225)}.ds-btn-secondary:focus-visible{outline:3px solid var(--color-chalk,#e9ece8);outline-offset:3px}"
+    },
+    {
+      "name": "State Outline Buttons",
+      "kind": "button",
+      "refersTo": "button-on-track",
+      "description": "On-track (mgreen) and call-today (mred) outlines in the nurse queue.",
+      "html": "<div style=\"display:flex;gap:8px\"><button class=\"ds-btn ds-state ds-green\">Send all 2 on-track replies</button><button class=\"ds-btn ds-state ds-red\">Book a call today</button></div>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:12px;border-radius:6px;padding:12px 20px;font:700 17px/1.2 var(--font-sans,'Atkinson Hyperlegible Next',system-ui,sans-serif);transition:transform 150ms,background-color 150ms;cursor:pointer;border:0}.ds-state{background:transparent;border:1px solid currentColor;border-radius:8px;padding:8px 16px;font-size:16px}.ds-green{color:var(--color-mgreen,#7fd6a4)}.ds-green:hover{background:rgba(127,214,164,0.1)}.ds-red{color:var(--color-mred,#ff5a4e)}.ds-red:hover{background:rgba(255,90,78,0.1)}.ds-state:active{transform:scale(0.97)}.ds-state:focus-visible{outline:3px solid var(--color-chalk,#e9ece8);outline-offset:3px}"
+    },
+    {
+      "name": "Day Rail",
+      "kind": "nav",
+      "refersTo": "day-rail-button",
+      "description": "Kalam day numerals that drive the board; chosen day is a chalk block.",
+      "html": "<div class=\"ds-rail\" role=\"group\"><button>1</button><button>2</button><button aria-pressed=\"true\">3</button><button>4</button><button disabled>5</button><button disabled>6</button><button disabled>7</button></div>",
+      "css": ".ds-rail{display:grid;grid-template-columns:repeat(3,1.5fr) repeat(4,0.55fr);border:1px solid var(--color-tape,#2c3336);background:var(--color-glass,#0b0d0e)}.ds-rail button{height:48px;border:0;border-left:1px solid var(--color-tape,#2c3336);background:transparent;color:var(--color-chalk-dim,#a3aca8);font:400 24px/1 var(--font-kalam,'Kalam',cursive);cursor:pointer;transition:background-color 150ms,color 150ms}.ds-rail button:first-child{border-left:0}.ds-rail button:hover:not(:disabled){background:var(--color-panel-2,#1d2225);color:var(--color-chalk,#e9ece8)}.ds-rail button[aria-pressed=true]{background:var(--color-chalk,#e9ece8);color:var(--color-glass,#0b0d0e)}.ds-rail button:disabled{color:var(--color-ghost,#59625f);cursor:default}.ds-rail button:focus-visible{outline:3px solid var(--color-chalk,#e9ece8);outline-offset:-3px}"
+    },
+    {
+      "name": "Board Cell (call today)",
+      "kind": "custom",
+      "refersTo": "board-cell-today",
+      "description": "Signature: today's red cell, the weight circled in red marker with reasons beside it.",
+      "html": "<div class=\"ds-cell\"><span class=\"ds-kg\">70.0<svg viewBox=\"0 0 100 100\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path pathLength=\"1\" d=\"M55 4 C83 3 98 22 97 50 C96 81 74 97 46 96 C17 95 3 76 4 47 C5 21 25 6 62 8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" vector-effect=\"non-scaling-stroke\"/></svg></span><ul><li>Up 1.3 kg since yesterday</li><li>Short of breath lying down</li><li>Missed water pill</li></ul></div>",
+      "css": ".ds-cell{min-height:128px;padding:12px 12px 12px 20px;background:var(--color-panel,#15191b);border-left:1px solid var(--color-tape,#2c3336);color:var(--color-chalk,#e9ece8);font-family:var(--font-sans,'Atkinson Hyperlegible Next',system-ui,sans-serif)}.ds-kg{position:relative;display:inline-block;color:var(--color-mred,#ff5a4e);font:400 28px/1 var(--font-kalam,'Kalam',cursive)}.ds-kg svg{position:absolute;left:-12px;top:-10px;width:calc(100% + 24px);height:calc(100% + 20px);pointer-events:none}.ds-kg path{stroke-dasharray:1;animation:ds-draw 1100ms cubic-bezier(0.16,1,0.3,1) 500ms both}@keyframes ds-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}.ds-cell ul{margin:8px 0 0;padding:0;list-style:none;font-size:13px;line-height:1.375}@media (prefers-reduced-motion:reduce){.ds-kg path{animation:none}}"
+    },
+    {
+      "name": "State Marks",
+      "kind": "custom",
+      "refersTo": "reason-chip",
+      "description": "Tick, triangle, circle: every state doubled by a drawn shape.",
+      "html": "<div class=\"ds-marks\"><span style=\"color:var(--color-mgreen,#7fd6a4)\"><svg viewBox=\"0 0 20 20\"><path d=\"M3 11 L8 16 L17 4\"/></svg>On track</span><span style=\"color:var(--color-mamber,#ffb547)\"><svg viewBox=\"0 0 20 20\"><path d=\"M10 3 L18 17 L2 17 Z\"/></svg>Watch</span><span style=\"color:var(--color-mred,#ff5a4e)\"><svg viewBox=\"0 0 20 20\"><path d=\"M10 2 A8 8 0 1 1 9.9 2\"/></svg>Call today</span></div>",
+      "css": ".ds-marks{display:flex;gap:16px;font:700 16px/1.2 var(--font-sans,'Atkinson Hyperlegible Next',system-ui,sans-serif)}.ds-marks span{display:inline-flex;align-items:center;gap:6px}.ds-marks svg{width:16px;height:16px}.ds-marks path{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}"
+    },
+    {
+      "name": "Reason Chip",
+      "kind": "chip",
+      "refersTo": "reason-chip",
+      "description": "Outline tag in the card's state colour.",
+      "html": "<span class=\"ds-chip\">Up 2.0 kg since discharge</span>",
+      "css": ".ds-chip{display:inline-block;border:1px solid currentColor;border-radius:6px;padding:2px 8px;color:var(--color-mred,#ff5a4e);font:400 14px/1.4 var(--font-sans,'Atkinson Hyperlegible Next',system-ui,sans-serif);font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Reply Field",
+      "kind": "input",
+      "refersTo": "reply-field",
+      "description": "Editable draft reply on glass with an amber caret.",
+      "html": "<textarea class=\"ds-reply\" rows=\"3\">Gracias, María. Su enfermera la llamará hoy mismo.</textarea>",
+      "css": ".ds-reply{width:100%;min-height:80px;border:1px solid var(--color-tape,#2c3336);border-radius:6px;background:var(--color-glass,#0b0d0e);color:var(--color-chalk,#e9ece8);caret-color:var(--color-mamber,#ffb547);padding:10px;font:400 16px/1.375 var(--font-sans,'Atkinson Hyperlegible Next',system-ui,sans-serif)}.ds-reply:focus-visible{border-color:var(--color-chalk-dim,#a3aca8);outline:3px solid var(--color-chalk,#e9ece8);outline-offset:3px}"
+    },
+    {
+      "name": "Patient Phone Bubbles",
+      "kind": "card",
+      "refersTo": "phone",
+      "description": "The light paper scope: linen care-team bubble, care-blue patient bubble.",
+      "html": "<div class=\"ds-phone\"><p class=\"ds-b ds-in\"><small>Homeward · day 3</small>¿Cuánto pesa esta mañana?</p><p class=\"ds-b ds-out\">70,0 kilos. Me cuesta respirar cuando me acuesto.</p></div>",
+      "css": ".ds-phone{max-width:360px;background:#fff;color:var(--color-ink,#1d2a33);border:10px solid var(--color-panel-2,#1d2225);border-radius:2.5rem;padding:20px 16px;box-shadow:0 30px 60px -30px rgba(0,0,0,0.9);font:400 17px/1.375 var(--font-sans,'Atkinson Hyperlegible Next',system-ui,sans-serif)}.ds-b{margin:0 0 12px;padding:10px 16px;border-radius:16px}.ds-b small{display:block;font-size:12px;font-weight:700;color:var(--color-muted,#5b6b75);margin-bottom:2px}.ds-in{background:var(--color-linen,#eef2f1);margin-right:32px;border-bottom-left-radius:2px}.ds-out{background:var(--color-care,#1f5f8b);color:#fff;margin-left:40px;border-bottom-right-radius:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Night-Shift Board",
+    "overview": "Homeward is the assignment board a follow-up nurse reads first, translated to black tempered glass. Every patient is a ruled row, every day after discharge is a column, and the one slipping is already circled. The ground is near-black glass (glass) with slightly lifted panels for the current day and the queue. Lab-tape hairlines (tape) do all the ruling. Everything written on the board is chalk-white liquid marker: weights and day numerals in a handwritten face, everything else in a precise low-vision face.\n\nThe board is calm by construction. It sits still at rest, nothing loops on the landing page, and colour is withheld until a patient needs a nurse today. That restraint is what makes the one red circle land: on first paint the whole board is already there, and the only thing that moves is María's day-3 weight getting circled in red marker.\n\nThe patient's side is the deliberate opposite. Inside the board world, the patient phone is a light paper scope: white, large type, plain words, a calm care blue for the patient's own voice. It reads as a different object set on the glass, not as a themed panel of the dashboard.",
+    "keyCharacteristics": [
+      "Black glass ground, tape-hairline ruling, chalk marker; flat, no cards floating on shadows.",
+      "Colour is spent only on what needs a nurse now: red marker for call today, amber marker for watch or silence.",
+      "Every state carries a drawn shape as well as a colour: tick, triangle, circle.",
+      "Handwritten Kalam only for numbers and marks; Atkinson Hyperlegible for every sentence.",
+      "Motion is drawn, never slid: marker strokes draw on, the redrawn day inks in, grid columns snap.",
+      "At rest by decision: no idle motion on a clinical board.",
+      "One frame on every page: 1360px wide, 20px gutters, 32px from md up."
+    ],
+    "rules": [
+      {
+        "name": "The Needs-a-Nurse Rule",
+        "body": "Colour is spent only on what needs a nurse now. Marker red means call today; marker amber means watch or silence. Statistics, headings, numerals, rules lists and decoration stay chalk. If nothing on a screen needs a nurse, the screen is black and chalk.",
+        "section": "colors"
+      },
+      {
+        "name": "The Green Stays in the Queue Rule",
+        "body": "Settled green appears only on queue state marks and the on-track button in the nurse queue. It never decorates, never fills, and never appears on the landing board.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Lights Rule",
+        "body": "The nurse's board is dark glass; the patient's phone is light paper. Marker colours never enter the phone, and paper colours never leave it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Marker Is for Marks Rule",
+        "body": "Kalam writes numbers and marks only: weights, day numerals, step numerals, sourced figures, the \"?\" of a missing reply. It never sets a sentence, a label or a button.",
+        "section": "typography"
+      },
+      {
+        "name": "The Codes in Mono Rule",
+        "body": "Anything a nurse would read off a wristband or a chart code (bed codes, source indices, board legends) is set in the mono; everything else is the sans.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Frame Rule",
+        "body": "Every page uses the 1360px frame with 20px / 32px gutters. Nothing breaks out of it except the board's mobile bleed.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Glass Rule",
+        "body": "Board surfaces never carry a shadow. Lift is a tone step (panel) plus a tape hairline. Only objects placed on the glass (the plate, the phone) cast one.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Shape-Doubles-Colour Rule",
+        "body": "Every state carries a shape as well as a colour: tick (on track), triangle (watch), circle (call today). A state is never shown by colour alone, and the mark appears wherever the state does: board cells, queue cards, tally, patient tabs, sent list.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Marker-on-Glass Rule",
+        "body": "Things are drawn or inked onto the board; nothing slides, flies or scales in. Columns snap.",
+        "section": "components"
+      },
+      {
+        "name": "The At-Rest Rule",
+        "body": "The board is still at rest. No idle, looping or ambient motion on the landing page: this is a clinical board, and the one moving thing is María's red circle.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Do spend mred only on call today and mamber only on watch or silence; leave statistics, numerals and decoration in chalk.",
+      "Do pair every state colour with its drawn mark: tick, triangle, circle (StateMark).",
+      "Do keep mgreen to queue state marks, the on-track label and the on-track button.",
+      "Do rule structure with tape hairlines and lift the current item with the panel tone, not a shadow.",
+      "Do write numbers and marks in Kalam and every sentence in Atkinson Hyperlegible Next; put codes in the mono.",
+      "Do set every page in the 1360px frame with 20px / 32px gutters.",
+      "Do animate only by drawing strokes (`.mark`) and inking in the redrawn day (`.ink`), on `cubic-bezier(0.16, 1, 0.3, 1)`, and turn both off under reduced motion.",
+      "Do keep the patient phone inside a `.paper` scope: white, 17px type, care blue, its own focus ring."
+    ],
+    "donts": [
+      "Don't use colour for emphasis, branding of sections, charts of statistics or decoration on the board.",
+      "Don't show a triage state by colour alone.",
+      "Don't add idle, looping or ambient motion to the landing page; the board is at rest by decision.",
+      "Don't slide, fly in or tween content, panels or grid columns; columns snap.",
+      "Don't set sentences, labels or buttons in Kalam.",
+      "Don't put shadows on board surfaces, cells or cards.",
+      "Don't bring marker red, amber or green into the patient phone, or paper colours onto the board."
+    ]
+  }
+}
