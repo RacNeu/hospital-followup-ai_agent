@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
 import { NurseQueue } from "@/components/NurseQueue";
+import { FallWatch } from "@/components/FallWatch";
 import { PhonePanel } from "@/components/PhonePanel";
 import { sortQueue } from "@/lib/queue";
-import { dailyQuestion, seedPatients } from "@/lib/seed";
+import { dailyQuestion, EMPTY_ANSWERS, FALL_MESSAGE, seedPatients } from "@/lib/seed";
 import type { ChatMsg, CheckIn, Patient } from "@/lib/types";
 
 type Item = { key: string; checkIn: CheckIn };
@@ -118,6 +119,27 @@ export default function Home() {
   const open = s.items.filter((i) => i.checkIn.status !== "approved").length;
   const anyBusy = Object.values(busy).some(Boolean);
 
+  function fall() {
+    const day = Math.max(s.day, 1);
+    const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const text = FALL_MESSAGE[selected.language] ?? FALL_MESSAGE.en;
+    const c: CheckIn = {
+      patientId: selected.id,
+      day,
+      answers: EMPTY_ANSWERS,
+      risk: { level: "red", emergency: true, reasons: ["Possible fall detected by home camera"] },
+      draftReply: text,
+      nurseSummary: `Home camera detected a possible fall at ${time}: fast drop, then lying on the floor for 3+ seconds. Call the patient now.`,
+      labelSources: [],
+      status: "escalated",
+    };
+    setS((st) => ({
+      ...st,
+      items: [...st.items, { key: `${selected.id}-fall-${Date.now()}`, checkIn: c }],
+      chats: { ...st.chats, [selected.id]: [...st.chats[selected.id], { from: "system", text, day }] },
+    }));
+  }
+
   return (
     <main className="mx-auto max-w-[1280px] px-5 py-6 lg:px-8">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
@@ -175,6 +197,7 @@ export default function Home() {
             ))}
           </div>
           <PhonePanel patient={selected} messages={s.chats[selected.id] ?? []} busy={!!busy[selected.id]} onSend={send} />
+          <FallWatch key={selected.id} patientName={selected.name} onFall={fall} />
         </section>
 
         <section aria-label="Nurse queue">

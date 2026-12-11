@@ -80,3 +80,15 @@ export const EMERGENCY: Record<string, string> = {
   es: "Sus respuestas pueden indicar que necesita ayuda ahora. Llame a emergencias (911) o vaya al servicio de urgencias más cercano. Su equipo de atención ha sido avisado.",
   tl: "Maaaring kailangan mo ng tulong ngayon. Tumawag sa emergency (911) o pumunta sa pinakamalapit na emergency room. Naabisuhan na ang iyong care team.",
 };
+
+// Fixed text shown to the patient when the home camera detects a possible fall.
+export const FALL_MESSAGE: Record<string, string> = {
+  en: "We noticed a possible fall. Your care team has been alerted and will call you now. If you are hurt, call emergency services (911).",
+  es: "Notamos una posible caída. Su equipo de atención ha sido avisado y le llamará ahora. Si se lastimó, llame a emergencias (911).",
+  tl: "Napansin namin na posibleng natumba ka. Naabisuhan na ang iyong care team at tatawagan ka nila ngayon. Kung nasaktan ka, tumawag sa emergency (911).",
+};
+
+export const EMPTY_ANSWERS = {
+  weightKg: null, breathlessLyingDown: null, breathlessAtRest: null, ankleSwelling: null, chestPain: null,
+  fainted: null, dizziness: null, missedMeds: [], medQuestion: null, otherConcerns: null,
+} satisfies import("./types").Answers;
