@@ -1,0 +1,41 @@
+export type Answers = {
+  weightKg: number | null;
+  breathlessLyingDown: boolean | null;
+  breathlessAtRest: boolean | null;
+  ankleSwelling: "none" | "same" | "worse" | null;
+  chestPain: boolean | null;
+  fainted: boolean | null;
+  dizziness: boolean | null;
+  missedMeds: string[];
+  medQuestion: string | null;
+  otherConcerns: string | null;
+};
+
+export type Med = { name: string; dose: string; schedule: string; isDiuretic: boolean };
+
+export type Patient = {
+  id: string;
+  name: string;
+  age: number;
+  language: string; // BCP-47-ish code: en, es, tl
+  dischargeDate: string;
+  diagnosis: string;
+  baselineWeightKg: number;
+  meds: Med[];
+  script: Record<number, string>; // scripted patient reply per day (demo)
+};
+
+export type Risk = { level: "green" | "amber" | "red"; emergency: boolean; reasons: string[] };
+
+export type ChatMsg = { from: "agent" | "patient" | "nurse" | "system"; text: string; day: number };
+
+export type CheckIn = {
+  patientId: string;
+  day: number;
+  answers: Answers;
+  risk: Risk;
+  draftReply: string;
+  nurseSummary: string;
+  labelSources: { drug: string; url: string }[];
+  status: "pending" | "approved" | "escalated";
+};
