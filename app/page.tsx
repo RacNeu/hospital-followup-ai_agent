@@ -3,8 +3,10 @@ import { useEffect, useState } from "react";
 import { NurseQueue } from "@/components/NurseQueue";
 import { FallWatch } from "@/components/FallWatch";
 import { PhonePanel } from "@/components/PhonePanel";
-import { dailyQuestion, EMPTY_ANSWERS, FALL_MESSAGE, seedPatients } from "@/lib/seed";
+import { COMPANION_GREETING, dailyQuestion, EMPTY_ANSWERS, FALL_MESSAGE, seedPatients } from "@/lib/seed";
 import { missedCheckIn } from "@/lib/trend";
+import { companionAlert } from "@/lib/companion";
+import type { CompanionResult } from "@/lib/companion-agent";
 import type { ChatMsg, CheckIn, Patient } from "@/lib/types";
 
 type Item = { key: string; checkIn: CheckIn };
@@ -12,18 +14,20 @@ type State = {
   day: number;
   patients: Patient[];
   chats: Record<string, ChatMsg[]>;
+  companion: Record<string, ChatMsg[]>;
   items: Item[];
   lastWeight: Record<string, number | null>;
   selected: string;
 };
 
-const STORAGE_KEY = "followup-demo-v1";
+const STORAGE_KEY = "followup-demo-v2";
 const DOT = { red: "bg-red", amber: "bg-amber", green: "bg-green" } as const;
 const TALLY = { red: "call today", amber: "to watch", green: "on track" } as const;
 const fresh = (): State => ({
   day: 0,
   patients: seedPatients,
   chats: Object.fromEntries(seedPatients.map((p) => [p.id, []])),
+  companion: Object.fromEntries(seedPatients.map((p) => [p.id, []])),
   items: [],
   lastWeight: Object.fromEntries(seedPatients.map((p) => [p.id, p.baselineWeightKg])),
   selected: seedPatients[0].id,
@@ -34,6 +38,8 @@ export default function Home() {
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   const [errors, setErrors] = useState<{ text: string; retry: () => void }[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [mode, setMode] = useState<"care" | "companion">("care");
+  const [companionBusy, setCompanionBusy] = useState(false);
 
   useEffect(() => {
     try {
@@ -107,6 +113,37 @@ export default function Home() {
     const msg: ChatMsg = { from: "patient", text, day, ...(voice && { voice }) };
     push(p.id, msg);
     checkIn(p, day, text, s.chats[p.id], s.lastWeight[p.id]);
+  }
+
+  async function talk(text: string, voice?: boolean) {
+    const p = s.patients.find((x) => x.id === s.selected)!;
+    const day = Math.max(s.day, 1);
+    const history = s.companion[p.id];
+    const msg: ChatMsg = { from: "patient", text, day, ...(voice && { voice }) };
+    const addTo = (id: string, m: ChatMsg) => setS((st) => ({ ...st, companion: { ...st.companion, [id]: [...st.companion[id], m] } }));
+    addTo(p.id, msg);
+    setCompanionBusy(true);
+    try {
+      const res = await fetch("/api/companion", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ patient: p, history, text }),
+      });
+      const r = await res.json();
+      if (!res.ok) throw new Error(r.error ?? `HTTP ${res.status}`);
+      const out = r as CompanionResult;
+      addTo(p.id, { from: out.flag === "crisis" ? "system" : "agent", text: out.reply, day });
+      if (out.flag === "crisis" || out.flag === "distress") {
+        const c = companionAlert(p, day, out.flag, out.noteForNurse ?? "Raised from companion chat.", out.nurseMessage ?? "");
+        setS((st) => ({ ...st, items: [...st.items, { key: `${p.id}-companion-${Date.now()}`, checkIn: c }] }));
+      }
+      // medical questions are never answered by the companion: they go through the check-in agent to the nurse
+      if (out.flag === "clinical") checkIn(p, day, text, s.chats[p.id], s.lastWeight[p.id]);
+    } catch (e) {
+      setErrors((er) => [...er, { text: `Companion, ${p.name}: ${e instanceof Error ? e.message : "failed"}`, retry: () => talk(text, voice) }]);
+    } finally {
+      setCompanionBusy(false);
+    }
   }
 
   function update(key: string, patch: Partial<CheckIn>, reply?: string) {
@@ -210,7 +247,15 @@ export default function Home() {
               </button>
             ))}
           </div>
-          <PhonePanel patient={selected} messages={s.chats[selected.id] ?? []} busy={!!busy[selected.id]} onSend={send} />
+          <PhonePanel
+            patient={selected}
+            mode={mode}
+            onMode={setMode}
+            messages={(mode === "care" ? s.chats : s.companion)[selected.id] ?? []}
+            intro={mode === "companion" ? (COMPANION_GREETING[selected.language] ?? COMPANION_GREETING.en)(selected.name.split(" ")[0]) : undefined}
+            busy={mode === "care" ? !!busy[selected.id] : companionBusy}
+            onSend={mode === "care" ? send : talk}
+          />
           <FallWatch key={selected.id} patientName={selected.name} onFall={fall} />
         </section>
 

@@ -10,6 +10,7 @@ const hfMeds: Med[] = [
 export const seedPatients: Patient[] = [
   {
     id: "maria",
+    nextAppointment: "Cardiology clinic, Wed Dec 16, 10:00",
     name: "María García",
     age: 74,
     language: "es",
@@ -26,6 +27,7 @@ export const seedPatients: Patient[] = [
   },
   {
     id: "john",
+    nextAppointment: "Heart failure nurse clinic, Thu Dec 17, 14:30",
     name: "John Davis",
     age: 66,
     language: "en",
@@ -42,6 +44,7 @@ export const seedPatients: Patient[] = [
   },
   {
     id: "lito",
+    nextAppointment: "Cardiology clinic, Fri Dec 18, 09:00",
     name: "Lito Santos",
     age: 71,
     language: "tl",
@@ -97,4 +100,17 @@ export const NO_REPLY: Record<string, (first: string) => string> = {
   en: (n) => `Hi ${n}, we didn't hear from you today. Could you send your weight and how you're feeling? If it's easier, your nurse can call you.`,
   es: (n) => `Hola ${n}, hoy no supimos de usted. ¿Puede enviarnos su peso y cómo se siente? Si le resulta más fácil, su enfermera puede llamarle.`,
   tl: (n) => `Hi ${n}, hindi ka namin narinig ngayong araw. Puwede mo bang ipadala ang timbang mo at kung ano ang pakiramdam mo? Kung mas madali, tatawagan ka ng nars mo.`,
+};
+
+// Fixed crisis text. Never LLM-generated. 988 offers Spanish and interpreters for other languages.
+export const CRISIS_MESSAGE: Record<string, string> = {
+  en: "I'm really sorry you're feeling this way, and I'm glad you told me. You deserve support right now. Call or text 988 (Suicide & Crisis Lifeline) any time. If you are in danger, call 911. I've let your care team know so a nurse can reach out to you.",
+  es: "Siento mucho que se sienta así, y me alegra que me lo haya dicho. Merece apoyo ahora mismo. Llame o envíe un mensaje al 988 (Línea de Prevención del Suicidio y Crisis, tiene ayuda en español) a cualquier hora. Si está en peligro, llame al 911. Avisé a su equipo de atención para que una enfermera se comunique con usted.",
+  tl: "Pasensya na at ganito ang nararamdaman mo, at salamat na sinabi mo sa akin. Karapat-dapat kang matulungan ngayon. Tumawag o mag-text sa 988 (Suicide & Crisis Lifeline, may interpreter sa Tagalog) anumang oras. Kung nasa panganib ka, tumawag sa 911. Naabisuhan ko na ang iyong care team para makausap ka ng nars.",
+};
+
+export const COMPANION_GREETING: Record<string, (first: string) => string> = {
+  en: (n) => `Hi ${n}, I'm your Homeward companion. I'm an AI, not a nurse or doctor. I can explain your discharge plan, remind you of your medicine times and next visit, or just keep you company. Medical questions go straight to your nurse.`,
+  es: (n) => `Hola ${n}, soy su acompañante de Homeward. Soy una inteligencia artificial, no una enfermera ni un médico. Puedo explicarle su plan de alta, recordarle sus medicinas y su próxima cita, o simplemente acompañarle. Las preguntas médicas van directo a su enfermera.`,
+  tl: (n) => `Hi ${n}, ako ang iyong Homeward companion. Isa akong AI, hindi nars o doktor. Kaya kong ipaliwanag ang discharge plan mo, ipaalala ang oras ng gamot at susunod na check-up, o samahan ka lang. Ang mga tanong medikal ay ipapasa ko sa nars mo.`,
 };

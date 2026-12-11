@@ -11,12 +11,18 @@ const WHO: Record<ChatMsg["from"], string> = {
 
 export function PhonePanel({
   patient,
+  mode,
+  onMode,
   messages,
+  intro,
   busy,
   onSend,
 }: {
   patient: Patient;
+  mode: "care" | "companion";
+  onMode: (m: "care" | "companion") => void;
   messages: ChatMsg[];
+  intro?: string;
   busy: boolean;
   onSend: (text: string, voice?: boolean) => void;
 }) {
@@ -75,11 +81,29 @@ export function PhonePanel({
     <div className="mx-auto flex h-[640px] w-full max-w-[360px] flex-col rounded-[2.5rem] border-[10px] border-ink bg-white shadow-[0_24px_48px_-24px_rgba(29,42,51,0.5)]">
       <div className="border-b border-line px-5 pt-5 pb-3">
         <p className="text-lg font-bold">{patient.name}</p>
-        <p className="text-sm text-muted">Messages from your heart-failure care team</p>
+        <div className="mt-2 grid grid-cols-2 rounded-full bg-linen p-1 text-sm font-bold" role="tablist" aria-label="Conversation">
+          {(["care", "companion"] as const).map((m) => (
+            <button
+              key={m}
+              role="tab"
+              aria-selected={mode === m}
+              onClick={() => onMode(m)}
+              className={`rounded-full py-1.5 transition-colors duration-150 ${mode === m ? "bg-white shadow-[0_1px_2px_rgba(29,42,51,0.12)]" : "text-muted"}`}
+            >
+              {m === "care" ? "Care team" : "Companion"}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
-        {messages.length === 0 && (
+        {intro && (
+          <div className="mr-8 rounded-2xl rounded-bl-sm bg-linen px-4 py-2.5 text-[17px] leading-snug">
+            <p className="mb-0.5 text-xs font-bold text-muted">Companion · AI</p>
+            {intro}
+          </div>
+        )}
+        {messages.length === 0 && !intro && (
           <p className="pt-10 text-center text-muted">No messages yet. Advance to day 1 to send the first check-in.</p>
         )}
         {messages.map((m, i) =>
@@ -100,13 +124,13 @@ export function PhonePanel({
               }`}
             >
               <p className={`mb-0.5 text-xs font-bold ${m.from === "system" ? "text-white/85" : "text-muted"}`}>
-                {WHO[m.from]} · day {m.day}
+                {mode === "companion" && m.from === "agent" ? "Companion · AI" : `${WHO[m.from]} · day ${m.day}`}
               </p>
               {m.text}
             </div>
           ),
         )}
-        {busy && <p className="text-sm text-muted">Sending to your care team…</p>}
+        {busy && <p className="text-sm text-muted">{mode === "care" ? "Sending to your care team…" : "Companion is typing…"}</p>}
         {rec === "transcribing" && <p className="text-sm text-muted">Turning your voice message into text…</p>}
         {voiceError && <p className="text-sm text-red">{voiceError}</p>}
         <div ref={end} />

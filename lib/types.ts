@@ -23,6 +23,7 @@ export type Patient = {
   baselineWeightKg: number;
   meds: Med[];
   script: Record<number, string>; // scripted patient reply per day (demo)
+  nextAppointment: string;
 };
 
 export type Risk = { level: "green" | "amber" | "red"; emergency: boolean; reasons: string[] };

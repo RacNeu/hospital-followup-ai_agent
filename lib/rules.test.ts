@@ -15,6 +15,7 @@ const patient: Patient = {
     { name: "lisinopril", dose: "10 mg", schedule: "morning", isDiuretic: false },
   ],
   script: {},
+  nextAppointment: "Clinic, Dec 16",
 };
 
 const normal: Answers = {
