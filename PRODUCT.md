@@ -34,7 +34,7 @@ The agent never decides alone. Risk comes from published heart-failure warning r
 - Next.js 16 App Router, React 19, Tailwind 4, AI SDK 7 with Gemini (flash-lite), openFDA, FHIR R4. Deploy target Vercel.
 - Synthetic patient data only; no real PHI.
 - Risk level is rule-based; the LLM only extracts and drafts.
-- No AI-written message reaches a patient without nurse approval; emergency, fall and crisis texts are fixed templates.
+- No AI-written care reply (check-ins, medical questions) reaches a patient without nurse approval; emergency, fall and crisis texts are fixed templates. The companion chat replies directly, limited by its instructions to the discharge plan and company.
 - Out of scope: real SMS, real EHR write-back, diagnosis, dose changes.
 - Hackathon deadline: Dec 13 2026, 16:00 CET.
 

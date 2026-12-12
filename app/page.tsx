@@ -41,7 +41,7 @@ const STEPS = [
 
 const RULES = [
   ["Risk comes from written heart-failure rules.", "Weight gain and red-flag symptoms are counted the same way every time, and the reasons are printed on the card."],
-  ["A nurse approves every message.", "Drafts wait in the queue. The patient only ever sees what a person sent."],
+  ["A nurse approves every care reply.", "Answers to check-ins and medical questions wait in the queue until a person sends them. The companion chat replies by itself, but only about the plan and for company."],
   ["Emergencies get fixed text, at once.", "Chest pain, breathlessness at rest or fainting shows a pre-written call 911 message in the patient's language, never generated words."],
   ["Translations never hide the original.", "Nurses read and write in their own language with both versions on screen. If a dose or weight changes in translation, the card says so."],
   ["Silence is a signal.", "No reply today is amber. Two days without one is red."],
