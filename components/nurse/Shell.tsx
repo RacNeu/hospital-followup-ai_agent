@@ -48,7 +48,7 @@ function Loaded({ care, now, children }: { care: NonNullable<ReturnType<typeof u
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-40 focus:rounded-xl focus:bg-navy focus:px-4 focus:py-2 focus:text-white">Skip to content</a>
       <div className="min-h-svh pb-20 text-[16px] lg:pb-0 lg:pl-[224px]">
         <aside className="fixed inset-y-0 left-0 hidden w-[224px] flex-col bg-navy px-3.5 py-5 text-[#C6DAE0] lg:flex">
-          <Link href="/" className="flex items-center gap-2.5 rounded-xl px-2.5 py-1 text-lg font-extrabold tracking-tight text-white focus-visible:outline-white"><Mark className="h-6 w-[26px]" /> Homeward</Link>
+          <Link href="/" target="_top" className="flex items-center gap-2.5 rounded-xl px-2.5 py-1 text-lg font-extrabold tracking-tight text-white focus-visible:outline-white"><Mark className="h-6 w-[26px]" /> Homeward</Link>
           <nav aria-label="Main" className="mt-6">
             <ul className="grid gap-1">
               {NAV.map(([href, label, d]) => (
@@ -66,7 +66,7 @@ function Loaded({ care, now, children }: { care: NonNullable<ReturnType<typeof u
 
         <header className="sticky top-0 z-20 border-b border-line bg-white">
           <div className="mx-auto flex max-w-[1400px] items-center gap-2.5 px-4 py-2.5 sm:gap-4 sm:px-7">
-            <Link href="/" aria-label="Homeward start page" className="lg:hidden"><Mark /></Link>
+            <Link href="/" target="_top" aria-label="Homeward start page" className="lg:hidden"><Mark /></Link>
             <Search key={path} />
             <label className="ml-auto flex items-center gap-2 text-[15px] max-md:hidden">
               <span className="text-dim">I read in</span>
@@ -139,6 +139,7 @@ function DemoTools({ className = "", light = false }: { className?: string; ligh
       <button onClick={tomorrow} className={item}>Skip to tomorrow</button>
       <button onClick={resetDemo} className={item}>Reset the sample</button>
       <Link href="/patient" className={item}>Open the patient app</Link>
+      <Link href="/" target="_top" className={item}>Back to the start page</Link>
     </div>
   );
 }

@@ -99,7 +99,7 @@ export const EMPTY_ANSWERS = {
 export const NO_REPLY: Record<string, (first: string) => string> = {
   en: (n) => `Hi ${n}, we didn't hear from you today. Could you send your weight and how you're feeling? If it's easier, your nurse can call you.`,
   es: (n) => `Hola ${n}, hoy no supimos de usted. ¿Puede enviarnos su peso y cómo se siente? Si le resulta más fácil, su enfermera puede llamarle.`,
-  tl: (n) => `Hi ${n}, hindi ka namin narinig ngayong araw. Puwede mo bang ipadala ang timbang mo at kung ano ang pakiramdam mo? Kung mas madali, tatawagan ka ng nars mo.`,
+  tl: (n) => `Kumusta po, ${n}. Wala po kaming natanggap na sagot mula sa inyo ngayong araw. Puwede po ba ninyong ipadala ang timbang ninyo at kung ano ang pakiramdam ninyo? Kung mas madali, puwede po kayong tawagan ng inyong nars.`,
 };
 
 // Fixed crisis text. Never LLM-generated. 988 offers Spanish and interpreters for other languages.
@@ -129,9 +129,43 @@ export const HELLO: Record<string, string> = {
   tl: "Kumusta po, si Ana po ito, ang inyong nars. Kumusta po ang pakiramdam ninyo ngayon?",
 };
 
-/** The approved version of a fixed safety message in another language, if there is one. */
+/** Fixed text: sent when the nurse books a call. */
+export const CALL_BOOKED: Record<string, (time: string) => string> = {
+  en: (t) => `Ana, your nurse, will call you at ${t}. Please keep your phone close.`,
+  es: (t) => `Ana, su enfermera, le llamará a las ${t}. Por favor, tenga el teléfono cerca.`,
+  tl: (t) => `Tatawagan po kayo ni Ana, ang inyong nars, sa oras na ${t}. Pakitabi po ang inyong telepono.`,
+};
+
+// Fixed replies to a check-in with nothing to act on. None of them says the patient is well.
+export const THANKS: Record<string, (first: string) => string>[] = [
+  {
+    en: (n) => `Thank you, ${n}. I have read today's answers. Talk to you tomorrow morning. Ana`,
+    es: (n) => `Gracias, ${n}. Ya leí sus respuestas de hoy. Hablamos mañana por la mañana. Ana`,
+    tl: (n) => `Salamat po, ${n}. Nabasa ko na po ang mga sagot ninyo ngayong araw. Bukas po ulit ng umaga. Ana`,
+  },
+  {
+    en: (n) => `Your check-in reached me, ${n}, and I have read it. Thank you for taking the time. Ana`,
+    es: (n) => `Recibí su control, ${n}, y ya lo leí. Gracias por tomarse el tiempo. Ana`,
+    tl: (n) => `Natanggap ko po ang check-in ninyo, ${n}, at nabasa ko na po. Salamat po sa inyong oras. Ana`,
+  },
+  {
+    en: (n) => `Thank you for checking in, ${n}. If something changes, write to me here. In an emergency, call 911. Ana`,
+    es: (n) => `Gracias por hacer su control, ${n}. Si algo cambia, escríbame aquí. En una emergencia, llame al 911. Ana`,
+    tl: (n) => `Salamat po sa pag-check-in, ${n}. Kung may magbago, sumulat po kayo sa akin dito. Kung emergency, tumawag po sa 911. Ana`,
+  },
+];
+
+const exact = [EMERGENCY, FALL_MESSAGE, CRISIS_MESSAGE, RECEIVED, HELLO];
+const filled = [NO_REPLY, CALL_BOOKED, ...THANKS]; // one blank each: a name or a time
+/** The approved version of a fixed message in another language, if there is one. */
 export function fixedTranslation(text: string, to: string): string | undefined {
-  return [EMERGENCY, FALL_MESSAGE, CRISIS_MESSAGE, RECEIVED, HELLO].find((m) => Object.values(m).includes(text))?.[to];
+  const same = exact.find((m) => Object.values(m).includes(text))?.[to];
+  if (same) return same;
+  for (const m of filled)
+    for (const f of Object.values(m)) {
+      const [a, b] = f("\0").split("\0");
+      if (text.length > a.length + b.length && text.startsWith(a) && text.endsWith(b)) return m[to]?.(text.slice(a.length, text.length - b.length));
+    }
 }
 
 /** First Telegram message. Always in English too: whoever plays the patient must understand that this is a demo. */

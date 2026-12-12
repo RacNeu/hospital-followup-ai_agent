@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { CRISIS_MESSAGE, EMERGENCY, FALL_MESSAGE, fixedTranslation, LANGUAGE_NAMES, RECEIVED } from "./seed";
+import { CALL_BOOKED, CRISIS_MESSAGE, EMERGENCY, FALL_MESSAGE, fixedTranslation, LANGUAGE_NAMES, RECEIVED, THANKS } from "./seed";
 
 test("fixed safety messages are read from their approved versions, not machine translated", () => {
   expect(fixedTranslation(EMERGENCY.es, "en")).toBe(EMERGENCY.en);
@@ -17,4 +17,13 @@ test("the instant receipt exists in every patient language, says a nurse will re
     expect(RECEIVED[lang]).toContain("911");
     expect(fixedTranslation(RECEIVED[lang], "en")).toBe(RECEIVED.en);
   }
+});
+
+test("fixed messages with a name or a time in them change language and keep it", () => {
+  for (const t of THANKS) expect(fixedTranslation(t.es("María"), "en")).toBe(t.en("María"));
+  expect(fixedTranslation(CALL_BOOKED.tl("14:30"), "es")).toBe(CALL_BOOKED.es("14:30"));
+});
+
+test("the daily thank-you is worded differently on the next day", () => {
+  expect(new Set(THANKS.flatMap((t) => Object.values(t).map((f) => f("Ana")))).size).toBe(THANKS.length * 3);
 });

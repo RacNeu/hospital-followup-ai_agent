@@ -32,7 +32,8 @@ await m.getByLabel("Escriba a su enfermera").fill("Dormí bien, gracias. Peso 68
 await n.waitForTimeout(9000); await n.getByRole("button", { name: /María/ }).last().click(); await shot(n, "answer");
 is("her answer counts as today's check-in", await d.getByText("Check-in by message").isVisible());
 // the nurse writes her own reply in English
-const box = d.locator("textarea").first(); await box.fill("Great news, María. See you at the clinic."); await d.getByRole("button", { name: "Translate my words to Spanish" }).click(); await d.getByText("What you wrote.").waitFor(); console.log("    ", await box.inputValue()); await shot(n, "reply");
+const box = d.locator("textarea").first(); await n.waitForFunction(() => document.querySelector("dialog textarea").getAttribute("aria-busy") === "false"); is("the nurse reads the draft in English", (await box.getAttribute("lang")) === "en"); console.log("    ", await box.inputValue()); await shot(n, "draft"); await box.fill("Great news, María. See you at the clinic."); await d.getByRole("button", { name: "Translate to Spanish" }).click(); await d.getByRole("button", { name: "Send reply" }).waitFor(); const es = await d.locator("form p[lang=es]").textContent(); console.log("    ", es); await shot(n, "reply");
+await d.getByRole("button", { name: "Send reply" }).click(); await m.waitForTimeout(800); is("she gets the Spanish, not the English", await m.getByText(es).first().isVisible());
 await d.getByRole("button", { name: "Close" }).click();
 await n.goto(base + "/nurse/follow-ups"); await n.getByRole("button", { name: "Month" }).waitFor(); await shot(n, "week");
 await n.getByRole("button", { name: "Month" }).click(); await shot(n, "month");
@@ -40,4 +41,6 @@ is("a whole month", (await n.getByRole("group", { name: "Month calendar" }).loca
 await n.getByRole("button", { name: "Later" }).first().click(); await shot(n, "next-month"); console.log("    ", await n.getByRole("heading", { level: 2 }).first().textContent());
 await n.getByRole("button", { name: "Today" }).click(); await n.setViewportSize({ width: 390, height: 844 }); await shot(n, "month-phone");
 is("no sideways scroll on a phone", (await n.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+// ways back
+await m.goto(base + "/patient"); await m.getByRole("link", { name: "Nurse dashboard" }).click(); await m.waitForURL("**/nurse"); await m.getByRole("link", { name: "Back to the start page" }).last().click(); await m.waitForURL(base + "/"); is("patient app to dashboard to start page", true);
 await b.close();

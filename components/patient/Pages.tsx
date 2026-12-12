@@ -1,15 +1,16 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Translated } from "@/components/Translated";
 import { setStill, useStill } from "@/components/pip/Pip";
 import { clock, DAY, midnight } from "@/lib/care";
 import { LINES, type PatientLang } from "@/lib/pip/lines";
 import { PLAN } from "@/lib/plan";
-import { update, usePref, writeToNurse } from "@/lib/store";
+import { fixedTranslation } from "@/lib/seed";
+import { speakLanguage, update, usePref, writeToNurse } from "@/lib/store";
 import { weightSeries } from "@/lib/trend";
 import { Big, Card, H1, LOCALE, useMe } from "./ui";
 
 export const LANGS: Record<PatientLang, string> = { en: "English", es: "Español", tl: "Tagalog" };
-export const speakLanguage = (id: string, language: string) => update((c) => ({ ...c, patients: c.patients.map((p) => (p.id === id ? { ...p, language } : p)) }));
 
 /** A plant that grows with every check-in. It never shows a missed day. */
 function Plant({ leaves }: { leaves: number }) {
@@ -86,13 +87,18 @@ export function Messages() {
       <H1>{t.messagesTitle}</H1>
       <ol className="mt-5 grid flex-1 content-start gap-3.5">
         {n === 0 && <li className="text-dim">{t.messagesEmpty}</li>}
-        {chat.map((m, i) => (
+        {chat.map((m, i) => {
+          // fixed texts follow the language the patient reads in now; what a nurse wrote keeps its words, with a translation under it
+          const text = m.from === "patient" ? m.text : (fixedTranslation(m.text, lang) ?? m.text);
+          return (
           <li key={i} className={`max-w-[90%] rounded-3xl px-5 py-3.5 leading-snug ${m.from === "patient" ? "justify-self-end rounded-br-lg bg-teal text-white" : m.from === "system" ? "bg-alert-bg ring-2 ring-alert-ink" : "rounded-bl-lg bg-white ring-1 ring-line"}`}>
             <p className={`text-[16px] ${m.from === "patient" ? "" : "text-dim"}`}>{t.from[m.from]}{m.at && `, ${new Date(m.at).toLocaleDateString(LOCALE[lang], { weekday: "short" })} ${clock(m.at)}`}</p>
-            <p className="mt-0.5 whitespace-pre-line">{m.text}</p>
-            {m.from === "nurse" && voice.on && <button onClick={() => voice.say(m.text)} className="link mt-1.5 min-h-11 text-[17px]">{t.listen}</button>}
+            <p className="mt-0.5 whitespace-pre-line">{text}</p>
+            {m.from !== "patient" && m.lang && m.lang !== lang && text === m.text && <Translated text={text} from={m.lang} to={lang} className="mt-2 border-t border-line pt-2" />}
+            {m.from === "nurse" && voice.on && <button onClick={() => voice.say(text)} className="link mt-1.5 min-h-11 text-[17px]">{t.listen}</button>}
           </li>
-        ))}
+          );
+        })}
       </ol>
       <form
         className="mt-6"

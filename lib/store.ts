@@ -5,7 +5,7 @@ import { companionAlert, detectCrisis, detectEmergency, type CompanionFlag } fro
 import type { CompanionResult } from "./companion-agent";
 import type { PatientLang } from "./pip/lines";
 import { TEXT } from "./pip/text";
-import { CRISIS_MESSAGE, EMERGENCY, EMPTY_ANSWERS, FALL_MESSAGE, RECEIVED } from "./seed";
+import { CRISIS_MESSAGE, EMERGENCY, EMPTY_ANSWERS, FALL_MESSAGE, fixedTranslation, RECEIVED } from "./seed";
 import type { Answers, ChatMsg, CheckIn, Patient } from "./types";
 import { nextDay, seedCare, thanks } from "./ward";
 
@@ -215,7 +215,7 @@ export function finishDrafts() {
 function arrive(p: Patient, item: Item) {
   // nothing to act on and nothing written: the fixed thank-you is the draft, so no AI is needed
   const plain = item.checkIn.risk.level === "green" && !item.checkIn.patientText;
-  changeAndDeliver(p.id, (c) => addItem(c, plain ? { ...item, draft: undefined, checkIn: { ...item.checkIn, draftReply: thanks(p) } } : item));
+  changeAndDeliver(p.id, (c) => addItem(c, plain ? { ...item, draft: undefined, checkIn: { ...item.checkIn, draftReply: thanks(p, item.checkIn.day) } } : item));
   if (!plain && !item.checkIn.risk.emergency) draftReply(item.key);
   return item;
 }
@@ -229,7 +229,7 @@ export function fromPhone(p: Patient, text: string, voice?: boolean) {
   const receipt = RECEIVED[p.language] ?? RECEIVED.en;
   update((c, now) => {
     const day = dayOf(p, now);
-    return { ...c, chats: { ...c.chats, [p.id]: [...c.chats[p.id], { from: "patient", text, day, at: now, ...(voice && { voice }) }, { from: "agent", text: receipt, day, at: now }] } };
+    return { ...c, chats: { ...c.chats, [p.id]: [...c.chats[p.id], { from: "patient", lang: p.language, text, day, at: now, ...(voice && { voice }) }, { from: "agent", lang: p.language, text: receipt, day, at: now }] } };
   });
   deliver(p.id, receipt);
   // read at once for the plain emergency signs, then by the AI
@@ -244,9 +244,24 @@ export function tellNurse(p: Patient, text: string) {
 }
 export function writeToNurse(p: Patient, text: string) {
   const checkIn = answersHello(load(), p.id, clockNow());
-  update((c, now) => ({ ...c, chats: { ...c.chats, [p.id]: [...c.chats[p.id], { from: "patient", text, at: now, day: dayOf(p, now) }] } }));
+  update((c, now) => ({ ...c, chats: { ...c.chats, [p.id]: [...c.chats[p.id], { from: "patient", lang: p.language, text, at: now, day: dayOf(p, now) }] } }));
   if (checkIn) arrive(p, { ...formItem(load(), p, { ...EMPTY_ANSWERS, ...detectEmergency(text) }, text, clockNow()), via: "message" });
   else tellNurse(p, text);
+}
+
+/** The patient picks another language: drafts still waiting for the nurse follow. */
+export function speakLanguage(id: string, language: string) {
+  const c = load();
+  if (c.patients.find((p) => p.id === id)?.language === language) return;
+  const again: string[] = [];
+  const items = c.items.map((i) => {
+    if (i.checkIn.patientId !== id || !isOpen(i) || !i.checkIn.draftReply) return i;
+    const fixed = fixedTranslation(i.checkIn.draftReply, language);
+    if (!fixed) again.push(i.key);
+    return fixed ? { ...i, checkIn: { ...i.checkIn, draftReply: fixed } } : i;
+  });
+  update((x) => ({ ...x, items, patients: x.patients.map((p) => (p.id === id ? { ...p, language } : p)) }));
+  again.forEach(draftReply);
 }
 
 export type PipReply = { reply: string; flag: CompanionFlag | "emergency"; toNurse: boolean };

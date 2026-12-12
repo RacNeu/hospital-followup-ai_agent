@@ -32,3 +32,9 @@ test("María's story: gain, call, better the next morning", () => {
 test("a patient who stays silent for two days becomes urgent the next morning", () => {
   expect(by(nextDay(seedCare(NOW), NOW, "maria"), NOW + DAY).lito).toBe("urgent");
 });
+
+test("two silent days are one alert, not two", () => {
+  const c = nextDay(seedCare(NOW), NOW, "maria");
+  expect(rows(c, NOW + DAY).find((r) => r.patient.id === "lito")!.reasons).toEqual(["No reply for 2 days in a row"]);
+  expect(rows(c, NOW + DAY).find((r) => r.patient.id === "lito")!.open).toHaveLength(1);
+});

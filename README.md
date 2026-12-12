@@ -41,7 +41,7 @@ The demo runs on Gemini's free plan, which limits requests per minute for all vi
 | **Follow-ups** | Calls, clinic visits and tasks on a week or month calendar |
 | **Reports** | Check-ins, risk levels and call outcomes |
 
-Nurses can read messages in 14 languages and write in their own: the app puts their words into the patient's language before they press send. The original always stays on screen, and the app warns them if a number changed in translation.
+Nurses read and write in their own language (14 to choose from) and see what the patient will read before they press send. The original always stays on screen, and the app warns them if a number changed in translation.
 
 **For patients** (`/patient`)
 
@@ -117,7 +117,7 @@ Then start it and open http://localhost:3000:
 npm run dev
 ```
 
-`npm test` runs the 125 tests. They cover the risk rules, emergency and crisis handling, the shared record and queue, fall detection, the backup model, translation checks, FDA and FHIR parsing, and Telegram linking. They need no API key.
+`npm test` runs the 128 tests. They cover the risk rules, emergency and crisis handling, the shared record and queue, fall detection, the backup model, translation checks, FDA and FHIR parsing, and Telegram linking. They need no API key.
 
 ## Limits
 

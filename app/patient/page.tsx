@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DemoBar } from "@/components/DemoBar";
 import { PatientApp } from "@/components/patient/App";
 
 export const metadata: Metadata = { title: "Patient app" };
@@ -6,5 +7,5 @@ export const metadata: Metadata = { title: "Patient app" };
 export const instant = false;
 
 export default function Page() {
-  return <PatientApp />;
+  return <><DemoBar /><PatientApp /></>;
 }

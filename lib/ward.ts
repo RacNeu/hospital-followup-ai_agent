@@ -1,17 +1,15 @@
 import { addItem, dayOf, DAY, firstName, formItem, markMissed, midnight, NURSE, openCall, uid, type Care, type Item, type Task } from "./care";
-import { EMPTY_ANSWERS, seedPatients } from "./seed";
+import { EMPTY_ANSWERS, seedPatients, THANKS } from "./seed";
 import DRAFTS from "./ward-drafts.json";
 import type { Answers, CheckIn, Patient } from "./types";
 
 // A made-up ward. Nobody here is a real person.
 
-/** Fixed reply to a check-in with nothing to act on. The nurse still presses send. It never says the patient is well. */
-export const THANKS: Record<string, (first: string) => string> = {
-  en: (n) => `Thank you, ${n}. I have read today's answers. Talk to you tomorrow morning. Ana`,
-  es: (n) => `Gracias, ${n}. Ya leí sus respuestas de hoy. Hablamos mañana por la mañana. Ana`,
-  tl: (n) => `Salamat po, ${n}. Nabasa ko na po ang mga sagot ninyo ngayong araw. Bukas po ulit ng umaga. Ana`,
+/** The fixed thank-you for a check-in with nothing to act on, worded differently from one day to the next. The nurse still presses send. */
+export const thanks = (p: Patient, day: number) => {
+  const words = THANKS[day % THANKS.length];
+  return (words[p.language] ?? words.en)(firstName(p));
 };
-export const thanks = (p: Patient) => (THANKS[p.language] ?? THANKS.en)(firstName(p));
 
 const old = (id: string) => seedPatients.find((p) => p.id === id)!;
 const meds = seedPatients[0].meds;
@@ -79,14 +77,14 @@ export function seedCare(now: number): Care {
       const words = told.words ?? "";
       let item: Item = { ...formItem(c, p, words && p.id === "rosa" ? { ...answers, medQuestion: "Can she take ibuprofen with her other medicines?" } : answers, words, t), draft: undefined };
       const read = back === 0 ? saved(p.id) : undefined;
-      item = { ...item, checkIn: { ...item.checkIn, draftReply: read?.draftReply ?? thanks(p), nurseSummary: read?.nurseSummary ?? "", labelSources: read?.labelSources ?? [] } };
+      item = { ...item, checkIn: { ...item.checkIn, draftReply: read?.draftReply ?? thanks(p, day), nurseSummary: read?.nurseSummary ?? "", labelSources: read?.labelSources ?? [] } };
       c = addItem(c, item);
       if (back === 0) continue;
       const scare = w.scare?.day === day;
       c = {
         ...c,
         items: c.items.map((i) => (i.key === item.key ? { ...i, closed: { at: t + 30 * 60_000, how: scare ? "Nurse called" : "Reply sent" }, checkIn: { ...i.checkIn, status: "approved" } } : i)),
-        chats: scare ? c.chats : { ...c.chats, [p.id]: [...c.chats[p.id], { from: "nurse", text: thanks(p), day, at: t + 30 * 60_000 }] },
+        chats: scare ? c.chats : { ...c.chats, [p.id]: [...c.chats[p.id], { from: "nurse", lang: p.language, text: thanks(p, day), day, at: t + 30 * 60_000 }] },
         notes: scare ? [...c.notes, { id: uid(), patientId: p.id, at: t + 40 * 60_000, by: NURSE, text: w.scare!.note }] : c.notes,
       };
     }
@@ -126,7 +124,7 @@ export function nextDay(c: Care, real: number, played: string): Care {
     const step = p.id === "teresa" ? (helped ? -0.9 : 0.4) : (DRIFT[p.id] ?? 0);
     const calm: Answers = { ...EMPTY_ANSWERS, weightKg: Math.round((last + step) * 10) / 10, breathlessLyingDown: false, breathlessAtRest: false, ankleSwelling: p.id === "teresa" && !helped ? "worse" : "same", chestPain: false, fainted: false, dizziness: false };
     const item = formItem(out, p, calm, "", now - 20 * 60_000);
-    out = addItem(out, { ...item, draft: undefined, checkIn: { ...item.checkIn, draftReply: thanks(p) } });
+    out = addItem(out, { ...item, draft: undefined, checkIn: { ...item.checkIn, draftReply: thanks(p, item.checkIn.day) } });
   }
   return out;
 }

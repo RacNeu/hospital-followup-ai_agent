@@ -1,6 +1,6 @@
 import { finalizeCheckIn } from "./finalize";
 import { assessRisk } from "./rules";
-import { EMERGENCY } from "./seed";
+import { CALL_BOOKED, EMERGENCY } from "./seed";
 import { missedCheckIn, weightSeries } from "./trend";
 import type { Answers, ChatMsg, CheckIn, Med, Patient } from "./types";
 
@@ -13,6 +13,7 @@ export type Item = {
   via: "form" | "message" | "chat" | "camera" | "missed"; // form and message are check-ins; the others are alerts
   draft?: "writing" | "failed"; // no reply draft from the AI yet
   closed?: { at: number; how: string };
+  lang?: string; // the language the patient wrote in, when the app knows it
   replied?: number; // a message went out, but the patient still needs a call
 };
 export type Task = { id: string; patientId: string; kind: "call" | "visit" | "task"; title: string; due: number; tries?: number; done?: { at: number; outcome: string } };
@@ -43,15 +44,8 @@ export const firstName = (p: Patient) => p.name.split(" ")[0];
 const patientOf = (c: Care, id: string) => c.patients.find((p) => p.id === id)!;
 const say = (c: Care, id: string, m: Omit<ChatMsg, "day">, now: number): Care => ({
   ...c,
-  chats: { ...c.chats, [id]: [...(c.chats[id] ?? []), { ...m, at: now, day: dayOf(patientOf(c, id), now) }] },
+  chats: { ...c.chats, [id]: [...(c.chats[id] ?? []), { lang: patientOf(c, id).language, ...m, at: now, day: dayOf(patientOf(c, id), now) }] },
 });
-
-/** Fixed text: sent when the nurse books a call. */
-export const CALL_BOOKED: Record<string, (time: string) => string> = {
-  en: (t) => `Ana, your nurse, will call you at ${t}. Please keep your phone close.`,
-  es: (t) => `Ana, su enfermera, le llamará a las ${t}. Por favor, tenga el teléfono cerca.`,
-  tl: (t) => `Tatawagan po kayo ni Ana, ang inyong nars, sa oras na ${t}. Pakitabi po ang inyong telepono.`,
-};
 
 /** Weight on the last day before today that has one. */
 export const weightBefore = (c: Care, p: Patient, now: number) =>
@@ -64,6 +58,7 @@ export function formItem(c: Care, p: Patient, answers: Answers, words: string, n
     key: uid(),
     at: now,
     via: "form",
+    lang: p.language,
     draft: risk.emergency ? undefined : "writing",
     checkIn: {
       patientId: p.id,
@@ -115,7 +110,10 @@ const isMissed = (i: Item) => i.via === "missed";
 export function addItem(c: Care, item: Item): Care {
   const heard = item.via !== "missed" && item.via !== "camera";
   const items = c.items.map((i) =>
-    heard && i.checkIn.patientId === item.checkIn.patientId && !i.closed && i.checkIn.status !== "approved" && (isMissed(i) || (i.checkIn.risk.level === "green" && i.checkIn.status === "pending"))
+    // a second silent day replaces the first one's alert: one patient, one thing to do
+    item.via === "missed" && isMissed(i) && isOpen(i) && i.checkIn.patientId === item.checkIn.patientId
+      ? { ...i, closed: { at: item.at, how: "Newer check-in" } }
+      : heard && i.checkIn.patientId === item.checkIn.patientId && !i.closed && i.checkIn.status !== "approved" && (isMissed(i) || (i.checkIn.risk.level === "green" && i.checkIn.status === "pending"))
       ? { ...i, closed: { at: item.at, how: isMissed(i) ? "Patient answered" : "Newer check-in" } }
       : i,
   );

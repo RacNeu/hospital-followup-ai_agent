@@ -7,10 +7,10 @@ import { useVoice } from "@/components/pip/voice";
 import { isOpen } from "@/lib/care";
 import { LINES, type PatientLang } from "@/lib/pip/lines";
 import { TEXT } from "@/lib/pip/text";
-import { useCare, useNow, usePref } from "@/lib/store";
+import { speakLanguage, useCare, useNow, usePref } from "@/lib/store";
 import { CheckIn } from "./CheckIn";
 import { Home } from "./Home";
-import { LANGS, Messages, Plan, Progress, speakLanguage } from "./Pages";
+import { LANGS, Messages, Plan, Progress } from "./Pages";
 import { PipChat } from "./PipChat";
 import { Big, MeProvider, type Tab } from "./ui";
 
@@ -87,7 +87,7 @@ export function PatientApp() {
         ) : (
           <div className="mx-auto flex min-h-dvh max-w-[560px] flex-col">
             <header className="flex items-center justify-between px-5 pt-4">
-              <Link href="/" className="flex items-center gap-2 rounded-lg text-[19px] font-extrabold tracking-tight"><Mark /> Homeward</Link>
+              <Link href="/" target="_top" className="flex items-center gap-2 rounded-lg text-[19px] font-extrabold tracking-tight"><Mark /> Homeward</Link>
               <button onClick={voice.toggle} aria-pressed={voice.on} aria-label={t.sound} className="grid size-12 place-items-center rounded-full bg-white ring-1 ring-line hover:bg-soft">
                 <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={voice.on ? "M4 9.5V14.5H8L13 19V5L8 9.5ZM16.5 9C18 10.5 18 13.5 16.5 15M19 6.5C22 9.5 22 14.5 19 17.5" : "M4 9.5V14.5H8L13 19V5L8 9.5ZM17 9.5L22 14.5M22 9.5L17 14.5"} /></svg>
               </button>

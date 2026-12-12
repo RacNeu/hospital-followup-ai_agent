@@ -209,8 +209,8 @@ function Messages({ row }: { row: Row }) {
             {chat.map((m, i) => (
               <li key={i} className={`max-w-[85%] rounded-2xl px-4 py-3 ${m.from === "patient" ? "bg-bg" : m.from === "system" ? "justify-self-end bg-alert-bg" : "justify-self-end bg-soft"}`}>
                 <p className="text-sm text-dim">{FROM[m.from]}{m.at && `, ${stamp(m.at, now)}`}{m.voice && ", voice message"}</p>
-                <p lang={p.language} className="whitespace-pre-line">{m.text}</p>
-                <Translated text={m.text} from={p.language} to={readIn} className="mt-2 border-t border-navy/10 pt-2 text-[15px]" />
+                <p lang={m.lang ?? p.language} className="whitespace-pre-line">{m.text}</p>
+                <Translated text={m.text} from={m.lang ?? p.language} to={readIn} className="mt-2 border-t border-navy/10 pt-2 text-[15px]" />
               </li>
             ))}
           </ol>

@@ -4,6 +4,7 @@ import { Pip } from "@/components/pip/Pip";
 import { clock, firstName, midnight, openCall, sameDay } from "@/lib/care";
 import { CHEERS } from "@/lib/pip/lines";
 import type { Move } from "@/lib/pip/moves";
+import { fixedTranslation } from "@/lib/seed";
 import { usePref } from "@/lib/store";
 import { Big, Bubble, Card, H1, LOCALE, RunIn, useMe } from "./ui";
 
@@ -22,6 +23,7 @@ export function Home({ fresh, onStart }: { fresh: boolean; onStart: () => void }
   const green = today?.checkIn.risk.level === "green";
   const chat = care.chats[p.id] ?? [];
   const hello = today || call ? undefined : chat.findLast((m) => m.daily && m.at && sameDay(m.at, now));
+  const helloText = hello ? (fixedTranslation(hello.text, lang) ?? hello.text) : "";
   const unread = chat.slice(care.seen[p.id] ?? 0).some((m) => m.from === "nurse" && m !== hello);
   const name = firstName(p);
 
@@ -49,10 +51,10 @@ export function Home({ fresh, onStart }: { fresh: boolean; onStart: () => void }
       {hello ? (
         <Card className="mt-3.5 py-4">
           <p className="text-[17px] text-dim">{t.from.nurse}, {clock(hello.at!)}</p>
-          <p className="mt-0.5 whitespace-pre-line font-semibold">{hello.text}</p>
+          <p className="mt-0.5 whitespace-pre-line font-semibold">{helloText}</p>
           <div className="flex flex-wrap gap-x-6">
             <button onClick={() => go("messages")} className="link mt-1 min-h-11">{t.write}</button>
-            {voice.on && <button onClick={() => voice.say(hello.text)} className="link mt-1 min-h-11">{t.listen}</button>}
+            {voice.on && <button onClick={() => voice.say(helloText)} className="link mt-1 min-h-11">{t.listen}</button>}
           </div>
         </Card>
       ) : (
