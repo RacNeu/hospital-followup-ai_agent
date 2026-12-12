@@ -115,9 +115,16 @@ export const COMPANION_GREETING: Record<string, (first: string) => string> = {
   tl: (n) => `Hi ${n}, ako ang iyong Homeward companion. Isa akong AI, hindi nars o doktor. Kaya kong ipaliwanag ang discharge plan mo, ipaalala ang oras ng gamot at susunod na check-up, o samahan ka lang. Ang mga tanong medikal ay ipapasa ko sa nars mo.`,
 };
 
+// Fixed receipt, sent the moment a patient writes, so nobody is left wondering while a nurse reviews the reply.
+export const RECEIVED: Record<string, string> = {
+  en: "Thank you, we have your message. A nurse will check it and reply to you here. If you feel much worse, call 911 now.",
+  es: "Gracias, recibimos su mensaje. Una enfermera lo revisará y le responderá aquí. Si se siente mucho peor, llame al 911 ahora.",
+  tl: "Salamat, natanggap namin ang mensahe mo. Titingnan ito ng nars at sasagot siya dito. Kung lumalala ang pakiramdam mo, tumawag na sa 911.",
+};
+
 /** The approved version of a fixed safety message in another language, if there is one. */
 export function fixedTranslation(text: string, to: string): string | undefined {
-  return [EMERGENCY, FALL_MESSAGE, CRISIS_MESSAGE].find((m) => Object.values(m).includes(text))?.[to];
+  return [EMERGENCY, FALL_MESSAGE, CRISIS_MESSAGE, RECEIVED].find((m) => Object.values(m).includes(text))?.[to];
 }
 
 /** First Telegram message. Always in English too: whoever plays the patient must understand that this is a demo. */

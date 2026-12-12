@@ -6,7 +6,7 @@ page.on("console", (m) => m.type() === "error" && console.log("console error:", 
 await page.goto(base + "/demo");
 const idle = () => page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), null, { timeout: 120000 });
 for (let d = 1; d <= 3; d++) {
-  await page.getByRole("button", { name: d === 1 ? "Start day 1 check-ins" : `Advance to day ${d}` }).click();
+  await page.getByRole("button", { name: d === 1 ? "Send day 1 check-ins" : `Skip to day ${d}` }).click();
   await page.waitForTimeout(1500);
   await idle();
   console.log("day", d, "done");

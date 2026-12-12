@@ -4,9 +4,10 @@ import Link from "next/link";
 import { NurseQueue } from "@/components/NurseQueue";
 import { StateMark } from "@/components/StateMark";
 import { FallWatch, type Shown } from "@/components/FallWatch";
+import { Patients } from "@/components/Patients";
 import { PhonePanel } from "@/components/PhonePanel";
 import { TelegramLink, type Tg } from "@/components/TelegramLink";
-import { COMPANION_GREETING, dailyQuestion, EMPTY_ANSWERS, FALL_MESSAGE, seedPatients, telegramWelcome, UNREADABLE } from "@/lib/seed";
+import { COMPANION_GREETING, dailyQuestion, EMPTY_ANSWERS, FALL_MESSAGE, RECEIVED, seedPatients, telegramWelcome, UNREADABLE } from "@/lib/seed";
 import { groupQueue } from "@/lib/queue";
 import { isLang, LANGS, type Lang } from "@/lib/translate";
 import { missedCheckIn } from "@/lib/trend";
@@ -48,10 +49,12 @@ export default function Home() {
   const [mode, setMode] = useState<"care" | "companion">("care");
   const [companionBusy, setCompanionBusy] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [view, setView] = useState<"queue" | "monitor">("queue");
+  const [view, setView] = useState<"queue" | "patients" | "monitor">("queue");
   const [readIn, setReadIn] = useState<Lang>("en");
   const [watchedId, setWatchedId] = useState(seedPatients[0].id);
   const [watchState, setWatchState] = useState<Shown>("off");
+  const [recordId, setRecordId] = useState(seedPatients[0].id);
+  const [playing, setPlaying] = useState(false);
   const [tg, setTg] = useState<Tg | null>(null);
   const [tgDown, setTgDown] = useState(false);
   const [hearing, setHearing] = useState(0);
@@ -268,7 +271,9 @@ export default function Home() {
   function receive(p: Patient, text: string, voice?: boolean) {
     const day = Math.max(s.day, 1);
     const msg: ChatMsg = { from: "patient", text, day, ...(voice && { voice }) };
-    push(p.id, msg);
+    const receipt = RECEIVED[p.language] ?? RECEIVED.en;
+    push(p.id, msg, { from: "agent", text: receipt, day });
+    deliver(p.id, receipt);
     checkIn(p, day, text, s.chats[p.id], s.lastWeight[p.id]);
   }
   const send = (text: string, voice?: boolean) => receive(s.patients.find((x) => x.id === s.selected)!, text, voice);
@@ -318,6 +323,7 @@ export default function Home() {
   }
 
   const selected = s.patients.find((p) => p.id === s.selected) ?? s.patients[0];
+  const record = s.patients.find((p) => p.id === recordId) ?? s.patients[0];
   const watched = s.patients.find((p) => p.id === watchedId) ?? s.patients[0];
   const latest = (id: string) => s.items.filter((i) => i.checkIn.patientId === id).at(-1)?.checkIn.risk.level;
   // one count per patient, by their latest check-in
@@ -371,8 +377,18 @@ export default function Home() {
     </div>
   );
 
+  const importButton = (
+    <button
+      onClick={importFhir}
+      disabled={importing || imported > 0}
+      className="rounded-md border border-tape px-4 py-2 font-bold hover:bg-panel-2 disabled:text-chalk-dim disabled:hover:bg-transparent"
+    >
+      {importing ? "Reading hospital records…" : imported ? `${imported} patients imported (FHIR)` : "Import patients (FHIR)"}
+    </button>
+  );
+
   return (
-    <>
+    <div className={playing ? "xl:pr-[420px]" : ""}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-30 focus:rounded focus:bg-chalk focus:px-4 focus:py-2 focus:text-glass">
         Skip to content
       </a>
@@ -382,17 +398,17 @@ export default function Home() {
             <svg viewBox="0 0 24 24" className="size-6 origin-left text-mred transition-transform duration-150 group-hover:scale-x-125" aria-hidden>
               <path d="M3 12 H8 L10 7 L13 17 L15 12 H21" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            Homeward
+            Homeward <span className="font-normal text-chalk-dim max-sm:hidden">for nurses</span>
           </Link>
-          <nav aria-label="Views" className="flex gap-6 max-sm:order-3 max-sm:w-full">
-            {(["queue", "monitor"] as const).map((v) => (
+          <nav aria-label="Views" className="flex gap-6 max-sm:gap-4 max-sm:order-3 max-sm:w-full">
+            {(["queue", "patients", "monitor"] as const).map((v) => (
               <button
                 key={v}
                 onClick={() => setView(v)}
                 aria-current={view === v ? "page" : undefined}
                 className={`-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 py-3 font-bold transition-colors duration-150 ${view === v ? "border-chalk" : "border-transparent text-chalk-dim hover:text-chalk"}`}
               >
-                {v === "queue" ? "Nurse queue" : "Monitoring"}
+                {v === "queue" ? "Nurse queue" : v === "patients" ? "Patients" : "Monitoring"}
                 {v === "queue" && needs > 0 && <span className="rounded-full bg-panel-2 px-2 text-sm tabular-nums text-chalk">{needs}</span>}
                 {v === "monitor" && watchState !== "off" && (
                   <span className={`text-sm ${watchState === "fall" ? "text-mred" : watchState === "down" || watchState === "lost" ? "text-mamber" : "text-chalk-dim"}`}>
@@ -419,7 +435,7 @@ export default function Home() {
         </div>
       </header>
 
-      <main id="main" className="mx-auto max-w-[1800px] px-5 py-5 md:px-8">
+      <main id="main" className="mx-auto max-w-[1800px] px-5 pb-40 pt-5 md:px-8">
         <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
           <h1 className="text-3xl font-bold tracking-tight">{s.day === 0 ? "Discharged today" : `Day ${s.day} after discharge`}</h1>
           {s.items.length > 0 && (
@@ -432,34 +448,7 @@ export default function Home() {
               ))}
             </ul>
           )}
-          <div className="ml-auto flex flex-wrap items-center gap-2 max-md:ml-0">
-            <button
-              onClick={importFhir}
-              disabled={importing || imported > 0}
-              className="rounded-md px-3 py-2 font-bold underline decoration-tape underline-offset-4 hover:decoration-chalk disabled:text-chalk-dim disabled:no-underline"
-            >
-              {importing ? "Reading hospital records…" : imported ? `${imported} patients imported (FHIR)` : "Import patients (FHIR)"}
-            </button>
-            <button
-              onClick={() => {
-                setS(fresh());
-                setErrors([]);
-                setTg((t) => (t && seedPatients.some((p) => p.id === t.patientId) ? t : null));
-              }}
-              className="rounded-md border border-tape px-4 py-2 font-bold hover:bg-panel-2"
-            >
-              Reset demo
-            </button>
-            {s.day > 0 && (
-              <button
-                onClick={advance}
-                disabled={anyBusy}
-                className="rounded-md bg-chalk px-5 py-2 font-bold text-glass transition-[transform,opacity,background-color] duration-100 hover:bg-white active:scale-[0.97] disabled:opacity-40"
-              >
-                Advance to day {s.day + 1}
-              </button>
-            )}
-          </div>
+          {view === "patients" && <div className="ml-auto max-md:ml-0">{importButton}</div>}
         </div>
 
         {errors.length > 0 && (
@@ -478,52 +467,43 @@ export default function Home() {
           </div>
         )}
 
-        {/* both views stay mounted, so the camera keeps watching while the nurse works the queue */}
-        <div className={`mt-5 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px] ${view === "queue" ? "" : "hidden"}`}>
-          <section aria-labelledby="queue-h" className="min-w-0">
-            <h2 id="queue-h" className="sr-only">
-              Nurse queue
+        {/* the views stay mounted, so drafts are kept and the camera keeps watching while the nurse works elsewhere */}
+        <section aria-labelledby="queue-h" className={`mt-5 ${view === "queue" ? "" : "hidden"}`}>
+          <h2 id="queue-h" className="sr-only">
+            Nurse queue
+          </h2>
+          <NurseQueue
+            items={s.items}
+            patients={s.patients}
+            reading={reading}
+            readIn={readIn}
+            onStart={advance}
+            onApprove={(key, reply) => update(key, reply ? { status: "approved", draftReply: reply } : { status: "approved" }, reply)}
+            onEscalate={(key) => update(key, { status: "escalated" })}
+            onOpenPatient={(id) => {
+              setRecordId(id);
+              setView("patients");
+              window.scrollTo(0, 0);
+            }}
+          />
+        </section>
+
+        {view === "patients" && (
+          <section aria-labelledby="patients-h" className="mt-5">
+            <h2 id="patients-h" className="sr-only">
+              Patients
             </h2>
-            <NurseQueue
-              items={s.items}
+            <Patients
               patients={s.patients}
-              reading={reading}
+              checkIns={s.items.map((i) => i.checkIn)}
+              chats={s.chats}
+              selected={record}
               readIn={readIn}
-              onStart={advance}
-              onApprove={(key, reply) => update(key, reply ? { status: "approved", draftReply: reply } : { status: "approved" }, reply)}
-              onEscalate={(key) => update(key, { status: "escalated" })}
+              onSelect={setRecordId}
+              onOpenQueue={() => setView("queue")}
             />
           </section>
-          <section aria-labelledby="phone-h" className="lg:sticky lg:top-20">
-            <h2 id="phone-h" className="mb-2 font-bold">
-              What the patient sees
-            </h2>
-            <div className="mb-3">{patientTabs(selected.id, (id) => setS((st) => ({ ...st, selected: id })), "Choose whose phone to show")}</div>
-            <TelegramLink
-              key={selected.id}
-              patient={selected}
-              tg={tg}
-              tgName={s.patients.find((p) => p.id === tg?.patientId)?.name ?? "a patient"}
-              down={tgDown}
-              hearing={hearing > 0}
-              onLinked={(t) => {
-                setTg(t);
-                deliver(selected.id, telegramWelcome(selected) + (s.day > 0 ? `\n\n${dailyQuestion(selected)}` : ""), t);
-              }}
-              onDisconnect={() => setTg(null)}
-            />
-            <PhonePanel
-              patient={selected}
-              mode={mode}
-              onMode={setMode}
-              messages={(mode === "care" ? s.chats : s.companion)[selected.id] ?? []}
-              intro={mode === "companion" ? (COMPANION_GREETING[selected.language] ?? COMPANION_GREETING.en)(selected.name.split(" ")[0]) : undefined}
-              busy={mode === "care" ? !!busy[selected.id] : companionBusy}
-              readIn={readIn}
-              onSend={mode === "care" ? send : talk}
-            />
-          </section>
-        </div>
+        )}
 
         <section aria-labelledby="monitor-h" className={`mt-5 ${view === "monitor" ? "" : "hidden"}`}>
           <h2 id="monitor-h" className="sr-only">
@@ -538,6 +518,83 @@ export default function Home() {
           </FallWatch>
         </section>
       </main>
-    </>
+
+      {playing && (
+        <aside
+          aria-labelledby="play-h"
+          onKeyDown={(e) => e.key === "Escape" && setPlaying(false)}
+          className="fixed bottom-0 right-0 top-0 z-30 flex w-full flex-col overflow-y-auto border-l-2 border-dashed border-ghost bg-panel p-4 sm:w-[420px]"
+        >
+          <div className="mb-3 flex items-start justify-between gap-4">
+            <div>
+              <h2 id="play-h" className="text-lg font-bold">
+                Patient&apos;s phone (demo)
+              </h2>
+              <p className="text-sm text-chalk-dim">In real use this is on the patient&apos;s own phone. Nurses do not see it.</p>
+            </div>
+            <button autoFocus onClick={() => setPlaying(false)} className="rounded-md border border-tape px-3 py-1.5 font-bold hover:bg-panel-2">
+              Close
+            </button>
+          </div>
+          <div className="mb-3">{patientTabs(selected.id, (id) => setS((st) => ({ ...st, selected: id })), "Choose which patient to play")}</div>
+          <TelegramLink
+            key={selected.id}
+            patient={selected}
+            tg={tg}
+            tgName={s.patients.find((p) => p.id === tg?.patientId)?.name ?? "a patient"}
+            down={tgDown}
+            hearing={hearing > 0}
+            onLinked={(t) => {
+              setTg(t);
+              deliver(selected.id, telegramWelcome(selected) + (s.day > 0 ? `\n\n${dailyQuestion(selected)}` : ""), t);
+            }}
+            onDisconnect={() => setTg(null)}
+          />
+          <PhonePanel
+            patient={selected}
+            mode={mode}
+            onMode={setMode}
+            messages={(mode === "care" ? s.chats : s.companion)[selected.id] ?? []}
+            intro={mode === "companion" ? (COMPANION_GREETING[selected.language] ?? COMPANION_GREETING.en)(selected.name.split(" ")[0]) : undefined}
+            busy={mode === "care" ? !!busy[selected.id] : companionBusy}
+            readIn={readIn}
+            onSend={mode === "care" ? send : talk}
+          />
+        </aside>
+      )}
+
+      <section aria-label="Demo tools" className={`fixed inset-x-0 bottom-0 z-20 border-t-2 border-dashed border-ghost bg-panel ${playing ? "xl:right-[420px]" : ""}`}>
+        <div className="mx-auto flex max-w-[1800px] flex-wrap items-center gap-x-4 gap-y-2 px-5 py-2.5 md:px-8">
+          <p className="text-[15px] max-sm:w-full">
+            <b>Demo tools</b> <span className="text-chalk-dim sm:max-lg:hidden">Made-up patients. Not part of the hospital app.</span>
+            {tg && !playing && <span className="text-chalk-dim"> {tg.name} is playing {s.patients.find((p) => p.id === tg.patientId)?.name} on Telegram.</span>}
+          </p>
+          <div className="ml-auto flex gap-2 max-sm:ml-0 max-sm:w-full max-sm:justify-between">
+            <button
+              onClick={() => {
+                setS(fresh());
+                setErrors([]);
+                setTg((t) => (t && seedPatients.some((p) => p.id === t.patientId) ? t : null));
+              }}
+              className="rounded-md px-3 py-2 font-bold underline decoration-tape underline-offset-4 hover:decoration-chalk"
+            >
+              Reset<span className="max-sm:sr-only"> demo</span>
+            </button>
+            <button onClick={() => setPlaying((v) => !v)} aria-expanded={playing} className="rounded-md border border-tape whitespace-nowrap px-4 py-2 font-bold max-sm:px-3 hover:bg-panel-2">
+              Play a patient
+            </button>
+            {s.day > 0 && (
+              <button
+                onClick={advance}
+                disabled={anyBusy}
+                className="rounded-md border border-chalk whitespace-nowrap px-4 py-2 font-bold max-sm:px-3 transition-[transform,opacity,background-color] duration-100 hover:bg-panel-2 active:scale-[0.97] disabled:opacity-40"
+              >
+                Skip to day {s.day + 1}
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }

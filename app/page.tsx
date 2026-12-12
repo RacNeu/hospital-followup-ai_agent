@@ -85,8 +85,8 @@ export default function Landing() {
                 Catch the patient slipping on day 3, not in the ER on day 6.
               </h1>
               <p className="mt-4 max-w-[38rem] text-lg leading-relaxed text-chalk-dim text-pretty">
-                Homeward checks in every day after a heart-failure discharge, in the patient&apos;s own language. Written rules flag who is
-                getting worse, and a nurse approves every care reply.
+                Homeward helps hospital nurses follow every heart-failure patient after discharge. It checks in daily in the patient&apos;s own
+                language, written rules flag who is getting worse, and a nurse approves every care reply.
               </p>
             </div>
             <DemoPlate id="primary-action" />
@@ -206,8 +206,8 @@ export default function Landing() {
               Run a week of follow‑up in two minutes.
             </h2>
             <p className="mt-4 max-w-[40rem] text-lg leading-relaxed text-chalk-dim">
-              Advance the days, reply as a patient by text or voice, approve drafts as the nurse, and import heart-failure patients from a
-              FHIR test server.
+              Work the queue as the nurse, open a patient&apos;s record, and import heart-failure patients from a FHIR test server. To see the
+              other side, use the demo tools to play a patient by text, voice or Telegram.
             </p>
             <DemoPlate className="mt-8" />
           </div>

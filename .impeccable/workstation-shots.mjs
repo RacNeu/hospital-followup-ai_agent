@@ -26,7 +26,7 @@ await page.goto(base + "/demo");
 await page.waitForTimeout(800);
 await shot("0-empty");
 for (let d = 1; d <= 3; d++) {
-  await page.getByRole("button", { name: d === 1 ? "Start day 1 check-ins" : `Advance to day ${d}` }).click();
+  await page.getByRole("button", { name: d === 1 ? "Send day 1 check-ins" : `Skip to day ${d}` }).click();
   await page.waitForTimeout(1500);
   await idle();
 }

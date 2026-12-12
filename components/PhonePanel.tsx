@@ -95,7 +95,7 @@ export function PhonePanel({
   }, [messages.length]);
 
   return (
-    <div className="paper mx-auto flex h-[min(760px,calc(100svh-19.5rem))] min-h-[460px] w-full max-w-[360px] flex-col rounded-[2.5rem] border-[10px] border-panel-2 bg-white text-ink shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)]">
+    <div className="paper mx-auto flex min-h-[440px] flex-1 w-full max-w-[360px] flex-col rounded-[2.5rem] border-[10px] border-panel-2 bg-white text-ink shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)]">
       <div className="border-b border-line px-5 pt-5 pb-3">
         <div className="flex items-center justify-between gap-2">
           <p className="text-lg font-bold">{patient.name}</p>
@@ -134,7 +134,7 @@ export function PhonePanel({
           </div>
         )}
         {messages.length === 0 && !intro && (
-          <p className="pt-10 text-center text-muted">No messages yet. Advance to day 1 to send the first check-in.</p>
+          <p className="pt-10 text-center text-muted">No messages yet. The first check-in arrives on day 1.</p>
         )}
         {messages.map((m, i) =>
           m.from === "patient" ? (

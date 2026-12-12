@@ -174,7 +174,7 @@ export function FallWatch({
   const tone = fallen ? "border-mred" : state === "down" || state === "lost" ? "border-mamber" : "border-tape";
 
   return (
-    <div className="grid gap-6 lg:h-[calc(100svh-10.5rem)] lg:min-h-[520px] lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="grid gap-6 lg:h-[calc(100svh-14.5rem)] lg:min-h-[460px] lg:grid-cols-[minmax(0,1fr)_300px]">
       <div
         ref={stage}
         className={`flex min-h-0 flex-col overflow-hidden bg-glass ${full ? `fixed inset-0 z-50 border-4 ${tone}` : `rounded-lg border-2 ${tone} max-lg:min-h-[70svh]`}`}

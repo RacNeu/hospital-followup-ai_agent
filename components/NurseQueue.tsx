@@ -23,6 +23,7 @@ export function NurseQueue({
   onStart,
   onApprove,
   onEscalate,
+  onOpenPatient,
 }: {
   items: Item[];
   patients: Patient[];
@@ -31,6 +32,7 @@ export function NurseQueue({
   onStart: () => void;
   onApprove: (key: string, reply: string) => void;
   onEscalate: (key: string) => void;
+  onOpenPatient: (id: string) => void;
 }) {
   const [showSent, setShowSent] = useState(false);
   const { needs, onTrack, sent } = groupQueue(items, (i) => i.checkIn);
@@ -56,7 +58,7 @@ export function NurseQueue({
           ))}
         </ul>
         <button onClick={onStart} className={`${BTN} mt-6 bg-chalk px-5 py-3 text-glass hover:bg-white`}>
-          Start day 1 check-ins
+          Send day 1 check-ins
         </button>
         <p className="mt-3 max-w-[60ch] text-chalk-dim">Each patient gets the daily questions in their own language. Their answers land here, most urgent first.</p>
       </div>
@@ -79,7 +81,7 @@ export function NurseQueue({
             </li>
           ))}
           {needs.map(({ key, checkIn }) => (
-            <Card key={key} id={key} c={checkIn} patient={find(checkIn)} trend={trend(checkIn)} readIn={readIn} onApprove={onApprove} onEscalate={onEscalate} />
+            <Card key={key} id={key} c={checkIn} patient={find(checkIn)} trend={trend(checkIn)} readIn={readIn} onApprove={onApprove} onEscalate={onEscalate} onOpenPatient={onOpenPatient} />
           ))}
           {needs.length === 0 && reading.length === 0 && (
             <li className="rounded-lg border border-tape p-4 text-chalk-dim">No one needs a call right now.</li>
@@ -102,7 +104,7 @@ export function NurseQueue({
           </div>
           <ul className="divide-y divide-tape overflow-hidden rounded-lg border border-tape bg-panel">
             {onTrack.map(({ key, checkIn }) => (
-              <Row key={key} id={key} c={checkIn} patient={find(checkIn)} trend={trend(checkIn)} readIn={readIn} onApprove={onApprove} onEscalate={onEscalate} />
+              <Row key={key} id={key} c={checkIn} patient={find(checkIn)} trend={trend(checkIn)} readIn={readIn} onApprove={onApprove} onEscalate={onEscalate} onOpenPatient={onOpenPatient} />
             ))}
           </ul>
         </section>
@@ -139,19 +141,22 @@ type CardProps = {
   patient: Patient;
   onApprove: (key: string, reply: string) => void;
   onEscalate: (key: string) => void;
+  onOpenPatient: (id: string) => void;
   trend: WeightPoint[];
   readIn: Lang;
 };
 
-function Row({ id, c, patient, trend, readIn, onApprove, onEscalate }: CardProps) {
+function Row({ id, c, patient, trend, readIn, onApprove, onEscalate, onOpenPatient }: CardProps) {
   const [open, setOpen] = useState(false);
-  if (open) return <Card id={id} c={c} patient={patient} trend={trend} readIn={readIn} onApprove={onApprove} onEscalate={onEscalate} flat />;
+  if (open) return <Card id={id} c={c} patient={patient} trend={trend} readIn={readIn} onApprove={onApprove} onEscalate={onEscalate} onOpenPatient={onOpenPatient} flat />;
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
       <StateMark state="green" className="size-4 text-mgreen" />
       <div className="min-w-0 flex-1">
         <p className="font-bold">
-          {patient.name} <span className="font-normal text-chalk-dim">day {c.day}</span>
+          <button onClick={() => onOpenPatient(patient.id)} className="font-bold underline decoration-tape underline-offset-4 hover:decoration-chalk">
+              {patient.name}
+            </button> <span className="font-normal text-chalk-dim">day {c.day}</span>
         </p>
         <p className="truncate text-sm text-chalk-dim">{c.nurseSummary}</p>
       </div>
@@ -167,7 +172,7 @@ function Row({ id, c, patient, trend, readIn, onApprove, onEscalate }: CardProps
   );
 }
 
-function Card({ id, c, patient, trend, readIn, onApprove, onEscalate, flat = false }: CardProps & { flat?: boolean }) {
+function Card({ id, c, patient, trend, readIn, onApprove, onEscalate, onOpenPatient, flat = false }: CardProps & { flat?: boolean }) {
   const [reply, setReply] = useState(c.draftReply);
   const lang = LANGUAGE_NAMES[patient.language] ?? patient.language;
   const first = patient.name.split(" ")[0];
@@ -206,7 +211,9 @@ function Card({ id, c, patient, trend, readIn, onApprove, onEscalate, flat = fal
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <p className="flex items-baseline gap-2 text-lg font-bold">
             <StateMark state={c.risk.level} className={`size-4 self-center ${TEXT[c.risk.level]}`} />
-            {patient.name}{" "}
+            <button onClick={() => onOpenPatient(patient.id)} className="font-bold underline decoration-tape underline-offset-4 hover:decoration-chalk">
+              {patient.name}
+            </button>{" "}
             <span className="font-normal text-chalk-dim">
               {patient.age}, day {c.day}, {lang}
             </span>

@@ -22,7 +22,9 @@ The agent never decides alone. Risk comes from published heart-failure warning r
 
 ## Operating Context
 
-- Demo runs in the browser: a patient phone mock, a nurse queue, an "advance day" control, scripted demo patients over 4 days.
+- The app is for hospital nurses: a nurse queue, a patient list with records (diagnosis, medicines, weight, messages) and fall monitoring. It runs in the browser with scripted demo patients over 4 days.
+- Demo-only controls (skip a day, reset, play a patient on a phone mock or Telegram) sit in a separate "Demo tools" bar, marked as not part of the hospital app.
+- Every patient message gets an instant fixed receipt in their language, saying a nurse will reply.
 - Nurse queue groups: Needs you / On track / Sent today; cards carry a triage colour strip (red, amber, green), reason tags, a weight trend line, FDA source links, and an editable draft reply.
 - Patient phone has two conversations: Care team (check-ins) and Companion (AI friend for plan explanations and emotional support, with crisis detection that shows the 988 line and alerts the nurse).
 - Optional at-home camera fall detection runs on-device (MediaPipe Pose) with explicit consent.
