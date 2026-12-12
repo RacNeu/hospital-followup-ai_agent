@@ -14,11 +14,11 @@ web
 
 ## Product Purpose
 
-Homeward is an AI follow-up agent for the first week after a heart-failure discharge. It sends each patient a daily check-in in their own language, reads the reply (typed or spoken), extracts weight and symptoms, looks up medicine questions in the official FDA label, and drafts a reply. Deterministic rules, not the model, decide the risk level. A nurse sees one triaged queue and approves every message before it reaches a patient. Success: a nurse catches the patient who is quietly getting worse (weight creeping up, short of breath lying down, missed water pill, or simply gone silent) on day 3 instead of in the emergency room on day 6.
+Homeward is an AI follow-up agent for the first week after a heart-failure discharge. It sends each patient a daily check-in in their own language, reads the reply (typed or spoken), extracts weight and symptoms, looks up medicine questions in the official FDA label, and drafts a reply. Deterministic rules, not the model, decide the risk level. A nurse sees one triaged queue and approves every care reply before it reaches a patient. Success: a nurse catches the patient who is quietly getting worse (weight creeping up, short of breath lying down, missed water pill, or simply gone silent) on day 3 instead of in the emergency room on day 6.
 
 ## Positioning
 
-The agent never decides alone. Risk comes from published heart-failure warning rules (1 kg in a day, 2 kg since discharge, red-flag symptoms), every AI-drafted message waits for nurse approval, and emergencies get fixed, pre-written text instead of generated text. Silence is treated as a signal. It speaks the patient's language and cites the FDA label for medicine questions.
+The agent never decides alone. Risk comes from published heart-failure warning rules (1 kg in a day, 2 kg since discharge, red-flag symptoms), every AI-drafted care reply waits for nurse approval, and emergencies get fixed, pre-written text instead of generated text. Silence is treated as a signal. It speaks the patient's language and cites the FDA label for medicine questions.
 
 ## Operating Context
 

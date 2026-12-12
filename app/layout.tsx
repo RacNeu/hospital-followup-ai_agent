@@ -11,7 +11,7 @@ const marker = Kalam({ variable: "--font-kalam", subsets: ["latin"], weight: ["4
 // shortcut: falls back to localhost until the Vercel production URL exists
 const SITE = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000";
 const DESCRIPTION =
-  "A follow-up agent that checks in daily in the patient's language, flags who is slipping by rules, and lets a nurse approve every message.";
+  "A follow-up agent that checks in daily in the patient's language, flags who is slipping by rules, and lets a nurse approve every care reply.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),

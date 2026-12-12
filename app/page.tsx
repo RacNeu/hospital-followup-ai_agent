@@ -86,7 +86,7 @@ export default function Landing() {
               </h1>
               <p className="mt-4 max-w-[38rem] text-lg leading-relaxed text-chalk-dim text-pretty">
                 Homeward checks in every day after a heart-failure discharge, in the patient&apos;s own language. Written rules flag who is
-                getting worse, and a nurse approves every reply.
+                getting worse, and a nurse approves every care reply.
               </p>
             </div>
             <DemoPlate id="primary-action" />
