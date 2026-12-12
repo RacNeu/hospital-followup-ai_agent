@@ -1,0 +1,41 @@
+{
+  "rosa": {
+    "answers": {
+      "weightKg": 58.4,
+      "breathlessLyingDown": false,
+      "breathlessAtRest": false,
+      "ankleSwelling": "none",
+      "chestPain": false,
+      "fainted": false,
+      "dizziness": false,
+      "missedMeds": [],
+      "medQuestion": "Can I take ibuprofen with my other pills?",
+      "otherConcerns": "My knee is sore after the stairs."
+    },
+    "draftReply": "Hello Mrs. Lim, I see your weight is 58.4 kg and that you took all your medicines today. According to the official FDA label, ibuprofen warns that you should ask a doctor before use if you have heart disease or are taking a diuretic, and I will check this with the care team for you. I will call you today regarding your sore knee.",
+    "nurseSummary": "Patient weight is 58.4 kg with no shortness of breath, chest pain, or swelling, and all medications were taken. She reports a sore knee and asks about taking ibuprofen.",
+    "labelSources": [
+      {
+        "drug": "ibuprofen",
+        "url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:\"ibuprofen\"+openfda.brand_name:\"ibuprofen\"&limit=1"
+      }
+    ]
+  },
+  "teresa": {
+    "answers": {
+      "weightKg": 65.1,
+      "breathlessLyingDown": null,
+      "breathlessAtRest": null,
+      "ankleSwelling": "worse",
+      "chestPain": null,
+      "fainted": null,
+      "dizziness": null,
+      "missedMeds": [],
+      "medQuestion": null,
+      "otherConcerns": "Ankle swelling is worse and cannot wear shoes."
+    },
+    "draftReply": "Magandang araw po, Teresa. Nakuha ko po ang inyong timbang na 65.1 kg at nalaman ko na mas namamaga ang inyong mga paa ngayon. Tatawagan ko po kayo ngayong araw para mapag-usapan natin ito.",
+    "nurseSummary": "Patient weight is 65.1 kg with worsening ankle swelling and inability to wear shoes; all medications were taken.",
+    "labelSources": []
+  }
+}

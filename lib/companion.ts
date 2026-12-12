@@ -1,5 +1,5 @@
 import { CRISIS_MESSAGE, EMPTY_ANSWERS } from "./seed";
-import type { CheckIn, Patient } from "./types";
+import type { Answers, CheckIn, Patient } from "./types";
 
 // Deterministic first line of defence; the model's own flag is a second one.
 const CRISIS = [
@@ -12,6 +12,21 @@ const CRISIS = [
 export function detectCrisis(text: string): boolean {
   const t = text.toLowerCase().replace(/[’`]/g, "'");
   return CRISIS.some((re) => re.test(t));
+}
+
+// Plain statements of an emergency sign. Anything less clear goes to the nurse through the check-in agent.
+const EMERGENCIES: [keyof Pick<Answers, "chestPain" | "breathlessAtRest" | "fainted">, RegExp][] = [
+  ["chestPain", /chest pain|pain in my chest|chest (hurts|is hurting|feels tight)|tight(ness)? in my chest|dolor (en el|de) pecho|duele (mucho )?el pecho|(masakit|sumasakit|sakit|naninikip) (po )?(ang|sa|ng) (dibdib|aking dibdib)/g],
+  ["breathlessAtRest", /(can't|cannot|can not) breathe|no puedo respirar|hindi (na )?(po )?(ako )?(po )?makahinga/g],
+  ["fainted", /i (just )?(fainted|passed out)|me desmay[eé]|(hinimatay|nahimatay)/g],
+];
+const NEGATED = /(\b(no|not|never|without|don't have|any|sin|ni|no tengo|walang?|hindi)\s+(po\s+)?)$/;
+
+/** Emergency signs in the patient's own words, or null. Works without the AI, so the fixed advice is on screen at once. */
+export function detectEmergency(text: string): Partial<Answers> | null {
+  const t = text.toLowerCase().replace(/[’`]/g, "'");
+  const found = EMERGENCIES.filter(([, re]) => [...t.matchAll(re)].some((m) => !NEGATED.test(t.slice(0, m.index))));
+  return found.length ? Object.fromEntries(found.map(([k]) => [k, true])) : null;
 }
 
 export type CompanionFlag = "none" | "clinical" | "distress" | "crisis";
@@ -32,3 +47,6 @@ export function companionAlert(patient: Patient, day: number, flag: "crisis" | "
     status: crisis ? "escalated" : "pending",
   };
 }
+
+/** A weight told to Pip is a health reading, so it always goes to the nurse, whatever the AI made of it. */
+export const tellsWeight = (text: string): boolean => /\d\s*(kgs?|kilos?|kilogram\w*|kilogramo\w*|lbs?|pounds?|libras?)\b/i.test(text);

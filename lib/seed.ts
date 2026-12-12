@@ -110,9 +110,9 @@ export const CRISIS_MESSAGE: Record<string, string> = {
 };
 
 export const COMPANION_GREETING: Record<string, (first: string) => string> = {
-  en: (n) => `Hi ${n}, I'm your Homeward companion. I'm an AI, not a nurse or doctor. I can explain your discharge plan, remind you of your medicine times and next visit, or just keep you company. Medical questions go straight to your nurse.`,
-  es: (n) => `Hola ${n}, soy su acompañante de Homeward. Soy una inteligencia artificial, no una enfermera ni un médico. Puedo explicarle su plan de alta, recordarle sus medicinas y su próxima cita, o simplemente acompañarle. Las preguntas médicas van directo a su enfermera.`,
-  tl: (n) => `Hi ${n}, ako ang iyong Homeward companion. Isa akong AI, hindi nars o doktor. Kaya kong ipaliwanag ang discharge plan mo, ipaalala ang oras ng gamot at susunod na check-up, o samahan ka lang. Ang mga tanong medikal ay ipapasa ko sa nars mo.`,
+  en: (n) => `Hi ${n}, I'm Pip. I'm an AI friend, not a nurse or doctor. We can chat about your day, or I can remind you of your plan. Questions about symptoms or medicines go straight to your nurse.`,
+  es: (n) => `Hola ${n}, soy Pip. Soy un amigo de inteligencia artificial, no una enfermera ni un médico. Podemos hablar de su día, o puedo recordarle su plan. Las preguntas sobre síntomas o medicinas van directo a su enfermera.`,
+  tl: (n) => `Kumusta po ${n}, ako si Pip. Isa akong AI na kaibigan, hindi nars o doktor. Puwede po tayong magkuwentuhan, o ipaalala ko ang plano ninyo. Ang mga tanong tungkol sa sintomas o gamot ay diretso sa inyong nars.`,
 };
 
 // Fixed receipt, sent the moment a patient writes, so nobody is left wondering while a nurse reviews the reply.

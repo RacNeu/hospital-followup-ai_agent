@@ -2,11 +2,11 @@
 
 **A follow-up agent for hospital nurses. It checks in on heart-failure patients every day after discharge, in their own language, and puts the ones getting worse at the top of the nurse's queue.**
 
-[Open the live demo](https://hospital-followup-aiagent.vercel.app/demo) · [Landing page](https://hospital-followup-aiagent.vercel.app)
+[See both apps side by side](https://hospital-followup-aiagent.vercel.app/demo) · [Start page](https://hospital-followup-aiagent.vercel.app)
 
 Built for Agent Stack 48 (AI Agents & Tools), Track 1 and the Human+Tech healthspan track. All patients are made up.
 
-![The nurse queue on day 3. María García is at the top, marked "Call today", with the reasons, her weight line, her own words translated, and a drafted reply waiting for approval.](docs/images/nurse-queue.png)
+![Both apps side by side. On the left, María’s phone thanks her for checking in, with Pip. On the right, the nurse dashboard has María at the top of the queue, marked Urgent, with the reasons.](docs/images/both-apps.png)
 
 ## The problem
 
@@ -18,33 +18,45 @@ The warning signs often show up at home first: a kilo or two of fluid, a pillow 
 
 ## Try it in two minutes
 
-1. Open the [demo](https://hospital-followup-aiagent.vercel.app/demo) and press **Send day 1 check-ins**.
-2. Press **Skip to day 2**, then **Skip to day 3**. María moves to the top: up 1.3 kg since yesterday, breathless lying down, missed water pill. Lito has gone quiet, and that is flagged too.
-3. Click her name to open her record, then go back to the **Nurse queue**.
-4. Edit her reply if you like, then press **Approve and send**.
-5. Press **Play a patient** and write back as John. Try "I have chest pain" to see the emergency path.
+Open the [side by side demo](https://hospital-followup-aiagent.vercel.app/demo). The patient's phone is on the left, the nurse's screen on the right.
 
-The demo runs on Gemini's free plan, which limits requests per minute for all visitors together. When the main model is busy, a backup model answers. If both are busy, wait a few seconds and press **Retry**.
+1. **María checks in.** On the phone, press **Start check-in**. Enter 70 kg, then tick short of breath lying down and more swollen ankles.
+2. **Ana books a call.** María is now at the top of the queue, with the reasons. Press **Book a call** and pick a time.
+3. **María hears from Pip.** The phone shows when Ana will call. Press **Record the call** and María leaves the queue.
+4. **The next day.** Press **Skip to tomorrow** and check in again with 69.2 kg and no symptoms.
 
-## What the nurse gets
+Then open **Pip** on the phone and say hello, or write "my chest hurts" to see the emergency path.
+
+The demo runs on Gemini's free plan, which limits requests per minute for all visitors together. When the main model is busy, a backup model answers. Check-ins, the risk level and emergency texts do not wait for either.
+
+## Two apps, one record
+
+**For nurses** (`/nurse`)
 
 | Screen | What it does |
 | --- | --- |
-| **Nurse queue** | Every reply sorted by urgency, with the reasons, the weight trend, the patient's own words and an editable draft |
-| **Patients** | A record for each patient: diagnosis, medicines, weight, warning signs and messages. Imports heart-failure patients from a FHIR R4 server |
+| **Dashboard** | One row per patient, most urgent first, with the reasons, the weight line, an editable draft reply and call booking |
+| **Patients** | A record for each patient: vitals, check-ins, medicines, care plan, notes and messages. Imports heart-failure patients from a FHIR R4 server |
 | **Monitoring** | Optional fall detection from a home camera, only with consent. The video is analysed on the device and never uploaded |
+| **Follow-ups** | Calls, clinic visits and tasks on a week calendar |
+| **Reports** | Check-ins, risk levels and call outcomes |
 
-Nurses can read and write in 14 languages. The original always stays on screen, and the card warns them if a number changed in translation.
+Nurses can read and write in 14 languages. The original always stays on screen, and the app warns them if a number changed in translation.
 
-Patients answer by text or voice, in the app or on Telegram. They also have a companion chat that explains their discharge plan and keeps them company.
+**For patients** (`/patient`)
 
-![The same queue with the patient's phone open beside it in the separate demo panel.](docs/images/play-a-patient.png)
+A one-minute check-in with large buttons, by tapping, typing or speaking, in English, Spanish or Tagalog. Today's medicines, messages with the nurse, the discharge plan, and Pip.
+
+![Four patient screens: the home page with Pip, the symptoms step, the progress plant and a chat with Pip.](docs/images/patient-app.png)
+
+**Pip** is a small friend who talks, listens and keeps people company. Pip is an AI and says so. Pip passes weights, symptoms and medicine questions to the nurse, never says a symptom is fine, and never makes anyone feel bad about a missed day. Patients can also answer on Telegram.
 
 ## How one reply travels
 
 ```mermaid
 flowchart LR
-  A[Patient replies<br/>text or voice] --> B[Gemini reads it<br/>weight, symptoms, missed pills]
+  A[Patient checks in<br/>taps, types or speaks] --> B[Gemini reads their own words<br/>and drafts a reply]
+  A --> C
   B -. medicine question .-> F[(FDA drug label)]
   F -.-> B
   B --> C{Written rules<br/>set the risk}
@@ -54,7 +66,7 @@ flowchart LR
   E -->|approve or edit| G[Patient gets the reply]
 ```
 
-The agent reads the message, looks up the FDA label when the patient asks about a medicine, and drafts a reply. It does not choose the risk level and cannot send its own draft.
+Ticked answers go straight to the rules. The agent reads anything written or spoken, looks up the FDA label when the patient asks about a medicine, and drafts a reply. It does not choose the risk level and cannot send its own draft.
 
 ## Where the AI is not allowed to decide
 
@@ -62,8 +74,9 @@ The agent reads the message, looks up the FDA label when the patient asks about 
 - **A nurse approves every care reply.** Patients get a fixed "we have your message" receipt while they wait.
 - **Emergencies get fixed text at once.** Chest pain, breathlessness at rest or fainting triggers a pre-written message, never generated words.
 - **Silence counts.** One missed day is amber and two in a row is red.
-- **Crisis words reach a person.** Mentions of self-harm in the companion chat show the 988 crisis line and alert the nurse.
-- **The companion chat is the one exception to approval.** It replies directly, and is instructed to stay within the discharge plan and pass medical questions to the nurse.
+- **Emergency words are caught by code.** "My chest hurts", told to Pip, opens the emergency screen without waiting for the AI.
+- **Crisis words reach a person.** Mentions of self-harm in the chat with Pip show the 988 crisis line and alert the nurse.
+- **Pip is the one exception to approval.** Pip replies directly, and is instructed to stay within the discharge plan and pass medical questions to the nurse.
 
 ## What it runs on
 
@@ -71,6 +84,7 @@ The agent reads the message, looks up the FDA label when the patient asks about 
 | --- | --- |
 | Gemini `gemini-3.5-flash-lite` through AI SDK 7, with `gemini-3.1-flash-lite` as backup | Reading replies, drafting, translation |
 | Gemini `gemini-transcribe-1`, with `gemini-3.5-transcribe` as backup | Voice to text |
+| Gemini real-time voice (`gemini-3.8-live`, with `gemini-3.1-flash-live-preview` as backup) | Pip's voice. Fixed lines are recorded once and stored, so they play at once |
 | openFDA drug labels | Medicine questions, with the source linked on the card |
 | FHIR R4, SMART Health IT sandbox | Importing made-up heart-failure patients |
 | MediaPipe Pose | Fall detection in the browser |
@@ -103,12 +117,14 @@ Then start it and open http://localhost:3000:
 npm run dev
 ```
 
-`npm test` runs the 81 tests. They cover the risk rules, emergency and crisis handling, fall detection, the backup model, translation checks, queue order, FDA and FHIR parsing, and Telegram linking. They need no API key.
+`npm test` runs the 120 tests. They cover the risk rules, emergency and crisis handling, the shared record and queue, fall detection, the backup model, translation checks, FDA and FHIR parsing, and Telegram linking. They need no API key.
 
 ## Limits
 
 - This is a prototype. It has not been tested with real patients or reviewed by clinicians, and it is not a medical device.
-- The rules only see what Gemini pulls out of a message. If it misses a symptom, the rules cannot flag it, so the patient's own words are always on the card.
+- For written and spoken replies, the rules see only what the emergency word check and Gemini pull out. If both miss a symptom, the rules cannot flag it, so the patient's own words are always on the card.
 - It has no login and no stored records. A hospital would need both, plus a privacy review, before real use.
-- Telegram works only while the demo page is open, and for one patient at a time.
+- Both apps share one record through the browser, so they must be open in the same browser. Linking a separate phone needs a server.
+- The Spanish and Tagalog texts have not been checked by native speakers.
+- Telegram works only while the nurse app is open, and for one patient at a time.
 - Fall detection was tuned on simulated movement and tested with a drawn figure on a fake webcam, not on recorded real falls. It watches one person, and works best with the camera 2 to 3 metres away.

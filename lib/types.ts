@@ -24,11 +24,13 @@ export type Patient = {
   meds: Med[];
   script: Record<number, string>; // scripted patient reply per day (demo)
   nextAppointment: string;
+  phone?: string;
+  history?: string[]; // earlier conditions, for the record page
 };
 
 export type Risk = { level: "green" | "amber" | "red"; emergency: boolean; reasons: string[] };
 
-export type ChatMsg = { from: "agent" | "patient" | "nurse" | "system"; text: string; day: number; voice?: boolean };
+export type ChatMsg = { from: "agent" | "patient" | "nurse" | "system"; text: string; day: number; at?: number; voice?: boolean };
 
 export type CheckIn = {
   patientId: string;

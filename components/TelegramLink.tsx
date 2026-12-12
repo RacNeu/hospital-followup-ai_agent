@@ -2,10 +2,8 @@
 import { useEffect, useState } from "react";
 import { encode } from "uqr";
 import { LANGUAGE_NAMES } from "@/lib/seed";
+import type { Tg } from "@/lib/store";
 import type { Patient } from "@/lib/types";
-
-/** One Telegram chat playing one patient. `link` is the server's signed proof; `after` is the last message already read. */
-export type Tg = { patientId: string; link: string; after: number; name: string };
 
 function Qr({ text }: { text: string }) {
   const { data, size } = encode(text);
@@ -17,12 +15,10 @@ function Qr({ text }: { text: string }) {
   );
 }
 
-export function TelegramLink({ patient, tg, tgName, down, hearing, onLinked, onDisconnect }: {
+export function TelegramLink({ patient, tg, tgName, onLinked, onDisconnect }: {
   patient: Patient;
   tg: Tg | null;
   tgName: string;
-  down: boolean;
-  hearing: boolean;
   onLinked: (tg: Tg) => void;
   onDisconnect: () => void;
 }) {
@@ -65,14 +61,13 @@ export function TelegramLink({ patient, tg, tgName, down, hearing, onLinked, onD
 
   if (tg) {
     return (
-      <div className="mb-3 rounded-md border border-tape bg-panel p-3 text-[15px]">
+      <div className="rounded-xl bg-bg p-4 text-[15px]">
         <p>
           <b>{tg.name}</b> is answering as {tgName} on Telegram.{" "}
-          <button onClick={onDisconnect} className="font-bold underline decoration-tape underline-offset-4 hover:decoration-chalk">
+          <button onClick={onDisconnect} className="font-bold underline decoration-line underline-offset-4 hover:decoration-navy">
             Disconnect
           </button>
         </p>
-        <p role="status" className={down ? "text-mamber" : "text-chalk-dim"}>{down ? "Telegram is not answering. Trying again." : hearing ? "Turning a voice message into text…" : ""}</p>
       </div>
     );
   }
@@ -83,7 +78,7 @@ export function TelegramLink({ patient, tg, tgName, down, hearing, onLinked, onD
           setError(null);
           setCode(crypto.randomUUID().replaceAll("-", ""));
         }}
-        className="mb-3 w-full rounded-md border border-tape px-4 py-2 font-bold hover:bg-panel-2"
+        className="btn btn-sm btn-line"
       >
         Answer as {first} on Telegram
       </button>
@@ -91,9 +86,9 @@ export function TelegramLink({ patient, tg, tgName, down, hearing, onLinked, onD
   }
   const url = bot && `https://t.me/${bot}?start=${code}`;
   return (
-    <div className="mb-3 rounded-md border border-tape bg-panel p-3 text-[15px]">
+    <div className="rounded-xl bg-bg p-4 text-[15px]">
       <div className="flex gap-3">
-        {url ? <Qr text={url} /> : <div className="size-36 shrink-0 rounded-md bg-panel-2" />}
+        {url ? <Qr text={url} /> : <div className="size-36 shrink-0 rounded-md bg-soft" />}
         <div>
           <p>
             Scan with your phone, or{" "}
@@ -106,15 +101,15 @@ export function TelegramLink({ patient, tg, tgName, down, hearing, onLinked, onD
             )}
             . Then press <b>Start</b>.
           </p>
-          <p role="status" className="mt-2 text-chalk-dim">{error ? "" : url ? "Waiting for Start…" : "Getting the code…"}</p>
+          <p role="status" className="mt-2 text-dim">{error ? "" : url ? "Waiting for Start…" : "Getting the code…"}</p>
         </div>
       </div>
-      {error && <p role="alert" className="mt-2 text-mred">{error}</p>}
-      <p className="mt-2 text-sm text-chalk-dim">
+      {error && <p role="alert" className="mt-2 text-alert-ink">{error}</p>}
+      <p className="mt-2 text-sm text-dim">
         {patient.language !== "en" && `Messages to ${first} are in ${LANGUAGE_NAMES[patient.language] ?? patient.language}. `}
         Demo only: do not send real health information.
       </p>
-      <button onClick={() => setCode(null)} className="mt-2 text-sm font-bold underline decoration-tape underline-offset-4 hover:decoration-chalk">
+      <button onClick={() => setCode(null)} className="mt-2 text-sm font-bold underline decoration-line underline-offset-4 hover:decoration-navy">
         Cancel
       </button>
     </div>

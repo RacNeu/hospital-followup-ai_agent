@@ -22,13 +22,13 @@ The agent never decides alone. Risk comes from published heart-failure warning r
 
 ## Operating Context
 
-- The app is for hospital nurses: a nurse queue, a patient list with records (diagnosis, medicines, weight, messages) and fall monitoring. It runs in the browser with scripted demo patients over 4 days.
-- Demo-only controls (skip a day, reset, play a patient on a phone mock or Telegram) sit in a separate "Demo tools" bar, marked as not part of the hospital app.
-- Every patient message gets an instant fixed receipt in their language, saying a nurse will reply.
-- Nurse queue groups: Needs you / On track / Sent today; cards carry a triage colour strip (red, amber, green), reason tags, a weight trend line, FDA source links, and an editable draft reply.
-- Patient phone has two conversations: Care team (check-ins) and Companion (AI friend for plan explanations and emotional support, with crisis detection that shows the 988 line and alerts the nurse).
+- Two apps on one shared record. `/nurse` is for hospital nurses: dashboard with a priority queue, patient records, home monitoring, follow-up calendar and reports. `/patient` is for patients: daily check-in, progress, Pip, messages and plan.
+- `/demo` shows both real apps side by side. Demo-only controls (skip to tomorrow, reset, play another patient, Telegram link) are labelled as demo tools.
+- The queue has one row per patient: urgent, needs review, call booked, settled today, stable, not checked in yet. Work leaves the queue once the nurse has replied or recorded a call.
+- Booking a call tells the patient the time at once, in fixed text.
+- Pip is the patient's companion: talks and listens in English, Spanish and Tagalog, explains the plan and keeps people company. Weights, symptoms and medicine questions told to Pip go to the nurse. Chest pain, fainting or breathlessness at rest gets the fixed emergency screen without waiting for the AI.
 - Optional at-home camera fall detection runs on-device (MediaPipe Pose) with explicit consent. It alerts on a fast drop in any direction when the person does not get up within 3 seconds, also when they fall out of the picture.
-- One patient at a time can be played from a real phone over Telegram: a one-time QR code links one private chat to the open demo page. Care replies still wait for the nurse; no chat is stored on the server.
+- One patient at a time can be played from a real phone over Telegram: a one-time QR code links one private chat to the open nurse app. Care replies still wait for the nurse; no chat is stored on the server.
 - Nurses read and write in any of 14 languages: the original stays on screen, a changed number is flagged, and fixed safety messages use their approved versions.
 - Patients can be imported from a FHIR R4 server (public SMART Health IT sandbox, synthetic records).
 
@@ -37,18 +37,18 @@ The agent never decides alone. Risk comes from published heart-failure warning r
 - Next.js 16 App Router, React 19, Tailwind 4, AI SDK 7 with Gemini (flash-lite), openFDA, FHIR R4. Deploy target Vercel.
 - Synthetic patient data only; no real PHI.
 - Risk level is rule-based; the LLM only extracts and drafts.
-- No AI-written care reply (check-ins, medical questions) reaches a patient without nurse approval; emergency, fall and crisis texts are fixed templates. The companion chat replies directly, limited by its instructions to the discharge plan and company.
+- No AI-written care reply (check-ins, medical questions) reaches a patient without nurse approval; emergency, fall and crisis texts are fixed templates. Pip replies directly, limited by its instructions to the discharge plan and company.
 - Out of scope: real SMS, real EHR write-back, diagnosis, dose changes.
 - Hackathon deadline: Dec 13 2026, 16:00 CET.
 
 ## Brand Commitments
 
 - Name: Homeward.
-- User asked for a "cool black pro vibe" for the judge-facing and nurse-facing surfaces; the patient phone stays light, large type, high contrast.
+- A warm, modern healthcare look with a little personality. Nurse app professional, patient app comforting. Pip, the mascot, wears glasses in the nurse app. See DESIGN.md.
 
 ## Evidence on Hand
 
-- The working demo itself (routes /demo once split; APIs /api/checkin, /api/transcribe, /api/companion, /api/fhir).
+- The working demo itself (/nurse, /patient, /demo).
 - Public statistics, cite with links:
   - AHRQ HCUP Statistical Brief #278 (2018): Medicare heart-failure 30-day readmission rate 22.9% (775,900 index stays, 178,000 readmissions). https://hcup-us.ahrq.gov/reports/statbriefs/sb278-Conditions-Frequent-Readmissions-By-Payer-2018.jsp
   - AHRQ HCUP Statistical Brief #230 (2014): congestive heart failure, Medicare, 7.4 readmissions per 100 stays within 7 days vs 23.3 within 30 days. https://hcup-us.ahrq.gov/reports/statbriefs/sb230-7-Day-Versus-30-Day-Readmissions.jsp
@@ -65,4 +65,4 @@ The agent never decides alone. Risk comes from published heart-failure warning r
 
 ## Accessibility & Inclusion
 
-Older patients: large type (17px+ in the phone), high contrast, plain language, voice input. Nurse surfaces: WCAG AA contrast, keyboard operable, reduced motion respected.
+Older patients: large type (19px body in the patient app), high contrast, plain language, voice input. Nurse surfaces: WCAG AA contrast, keyboard operable, reduced motion respected.

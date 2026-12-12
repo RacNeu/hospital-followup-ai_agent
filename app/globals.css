@@ -1,100 +1,131 @@
 @import "tailwindcss";
 
 @theme {
-  --color-linen: #eef2f1;
-  --color-ink: #1d2a33;
-  --color-muted: #5b6b75;
-  --color-line: #d5dedc;
-  --color-care: #1f5f8b;
-  --color-red: #c2362b;
-  --color-amber: #b7791f;
-  --color-green: #2f7d5b;
-  /* night-shift board: black glass, tape ruling, liquid-chalk marker */
-  --color-glass: #0b0d0e;
-  --color-panel: #15191b;
-  --color-panel-2: #1d2225;
-  --color-tape: #2c3336;
-  --color-chalk: #e9ece8;
-  --color-chalk-dim: #a3aca8;
-  --color-ghost: #59625f;
-  --color-mred: #ff5a4e;
-  --color-mamber: #ffb547;
-  --color-mgreen: #7fd6a4;
-  --font-sans: var(--font-atkinson), system-ui, sans-serif;
-  --font-code: var(--font-hl-mono), ui-monospace, monospace;
-  --font-marker: var(--font-kalam), cursive;
+  --color-navy: #17384a;
+  --color-teal: #367f83;
+  --color-deep: #2b6b6f; /* teal for text on light grounds */
+  --color-mint: #8ccfc0;
+  --color-soft: #e7f1ef;
+  --color-bg: #f4f7f8;
+  --color-line: #d5e3e1;
+  --color-dim: #4c6572;
+  --color-alert: #d95757; /* shapes only; text uses alert-ink */
+  --color-alert-ink: #b23434;
+  --color-alert-bg: #fcebea;
+  --color-amber-ink: #7e5310;
+  --color-amber-bg: #fbf0da;
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 html {
-  color-scheme: dark;
-  scrollbar-color: var(--color-tape) var(--color-glass);
+  color-scheme: light;
 }
-
 body {
-  background: var(--color-glass);
-  color: var(--color-chalk);
+  background: var(--color-bg);
+  color: var(--color-navy);
   font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
 }
-
+button:not(:disabled),
+select:not(:disabled) {
+  cursor: pointer;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
 ::selection {
-  background: var(--color-mamber);
-  color: var(--color-glass);
+  background: var(--color-mint);
+  color: var(--color-navy);
 }
-
 :focus-visible {
-  outline: 3px solid var(--color-chalk);
+  outline: 3px solid var(--color-navy);
   outline-offset: 3px;
 }
 
-/* the light patient phone keeps its own focus colour */
-.paper :focus-visible {
-  outline-color: var(--color-care);
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 24px;
+    border-radius: 24px;
+    font-weight: 700;
+    background: var(--color-teal);
+    color: #fff;
+    transition:
+      background-color 150ms,
+      transform 100ms;
+  }
+  .btn:hover {
+    background: var(--color-deep);
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn:disabled {
+    background: #dfe8ea;
+    color: var(--color-dim);
+    transform: none;
+  }
+  .btn-line {
+    background: #fff;
+    color: var(--color-deep);
+    box-shadow: inset 0 0 0 1.5px var(--color-teal);
+  }
+  .btn-line:hover {
+    background: var(--color-soft);
+  }
+  .btn-line:disabled {
+    background: #fff;
+    box-shadow: inset 0 0 0 1.5px var(--color-line);
+  }
+  /* compact version for the nurse app */
+  .btn-sm {
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 12px;
+    font-size: 15px;
+  }
+  .link {
+    font-weight: 600;
+    color: var(--color-deep);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
 }
 
-/* marker strokes draw on, like liquid chalk on glass; CSS-only so the first paint is already the board */
-.mark {
-  stroke-dasharray: 1;
-  animation: draw 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+/* screens and messages arrive quickly and only once */
+.arrive {
+  animation: arrive 320ms var(--ease-out) both;
 }
-@keyframes draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-.ink {
-  animation: ink 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-@keyframes ink {
+@keyframes arrive {
   from {
     opacity: 0;
-    filter: blur(4px);
-  }
-}
-
-/* calm shimmer while the agent reads a reply */
-.reading {
-  background: linear-gradient(90deg, var(--color-muted) 40%, var(--color-line) 50%, var(--color-muted) 60%) 0 0 / 300% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: reading 2.4s linear infinite;
-}
-@keyframes reading {
-  to {
-    background-position: -150% 0;
+    transform: translateY(10px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mark,
-  .ink {
+  .arrive {
     animation: none;
   }
-  .reading {
-    color: var(--color-muted);
-    background: none;
+}
+
+.sheet[open] {
+  animation: sheet 260ms var(--ease-out);
+}
+@keyframes sheet {
+  from {
+    transform: translateX(48px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet[open] {
+    animation: none;
   }
 }

@@ -72,7 +72,7 @@ describe("assessRisk", () => {
 
   test("medicine question is amber so a nurse answers it", () => {
     const r = assessRisk(patient, { ...normal, medQuestion: "Can I take ibuprofen?" }, 80);
-    expect(r).toMatchObject({ level: "amber", reasons: ["Medicine question to answer"] });
+    expect(r).toMatchObject({ level: "amber", reasons: ["Question for the nurse"] });
   });
 
   test("missed diuretic is amber", () => {

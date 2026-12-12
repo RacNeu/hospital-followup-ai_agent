@@ -44,7 +44,7 @@ export function translateText(text: string, to: Lang): Promise<string> {
 }
 
 /** A machine translation shown under its original. Renders nothing when the text is already in the reader's language. */
-export function Translated({ text, from, to, className = "", noteClass = "text-chalk-dim", warnClass = "text-mamber" }: {
+export function Translated({ text, from, to, className = "", noteClass = "text-dim", warnClass = "text-amber-ink" }: {
   text: string;
   from: string;
   to: Lang;

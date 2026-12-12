@@ -178,39 +178,39 @@ export function FallWatch({
 
   const running = state !== "off" && state !== "lost";
   const fallen = alertAt !== null;
-  const tone = fallen ? "border-mred" : state === "down" || state === "lost" ? "border-mamber" : "border-tape";
+  const tone = fallen ? "border-alert-ink" : state === "down" || state === "lost" ? "border-amber-ink" : "border-line";
 
   return (
     <div className="grid gap-6 lg:h-[calc(100svh-14.5rem)] lg:min-h-[460px] lg:grid-cols-[minmax(0,1fr)_300px]">
       <div
         ref={stage}
-        className={`flex min-h-0 flex-col overflow-hidden bg-glass ${full ? `fixed inset-0 z-50 border-4 ${tone}` : `rounded-lg border-2 ${tone} max-lg:min-h-[70svh]`}`}
+        className={`flex min-h-0 flex-col overflow-hidden bg-white ${full ? `fixed inset-0 z-50 border-4 ${tone}` : `rounded-2xl border-2 ${tone} max-lg:min-h-[70svh]`}`}
       >
-        <div className="relative min-h-0 flex-1 overflow-y-auto bg-black">
+        <div className={`relative min-h-0 flex-1 overflow-y-auto ${running ? "bg-[#0E1F29]" : "bg-linear-to-b from-white to-soft"}`}>
           <video ref={video} muted playsInline className={`absolute inset-0 size-full -scale-x-100 object-contain ${running ? "" : "invisible"}`} />
           <canvas ref={canvas} className={`absolute inset-0 size-full -scale-x-100 object-contain ${running ? "" : "invisible"}`} />
           {!running && !fallen && (
             <div className="grid min-h-full justify-items-start gap-4 p-6 [align-content:safe_center] sm:p-12 lg:absolute lg:inset-0 lg:overflow-y-auto">
-              <h3 className="max-w-[18ch] text-3xl font-bold tracking-tight text-balance sm:text-5xl">Watch {first} at home for falls.</h3>
-              <p className="max-w-[52ch] text-lg text-chalk-dim">
+              <h2 className="max-w-[20ch] text-3xl font-extrabold tracking-[-0.025em] text-balance sm:text-4xl">Watch {first} at home for falls</h2>
+              <p className="max-w-[52ch] text-lg text-dim">
                 Video is analysed on this device and never uploaded. Only a fall alert reaches the care team.
               </p>
               <label className="flex items-start gap-3 text-lg">
-                <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 size-5 accent-chalk" />
+                <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 size-5 accent-teal" />
                 <span>{patientName} agreed to camera fall detection at home.</span>
               </label>
               <button
                 onClick={start}
                 disabled={!consent}
-                className="rounded-md bg-chalk px-6 py-3 text-lg font-bold text-glass hover:bg-white active:scale-[0.97] disabled:opacity-40"
+                className="btn"
               >
                 Start the camera
               </button>
-              <p className="max-w-[52ch] text-chalk-dim">
+              <p className="max-w-[52ch] text-dim">
                 {consent ? "Place the camera about 2 to 3 metres away, so it sees the whole body and some floor." : "Tick the box to turn the camera on."}
               </p>
               {error && (
-                <p role="alert" className="max-w-[60ch] font-bold text-mred">
+                <p role="alert" className="max-w-[60ch] font-bold text-alert-ink">
                   {error}
                 </p>
               )}
@@ -218,12 +218,12 @@ export function FallWatch({
           )}
         </div>
 
-        <div className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-4 ${fallen ? "bg-mred text-glass" : "bg-panel"}`}>
+        <div className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-4 ${fallen ? "bg-alert-ink text-white" : "bg-white"}`}>
           <div role="status" className="min-w-0">
-            <p className={`font-bold tracking-tight text-balance ${full ? "text-3xl sm:text-5xl" : "text-2xl"} ${!fallen && (state === "down" || state === "lost") ? "text-mamber" : ""}`}>
+            <p className={`font-bold tracking-tight text-balance ${full ? "text-3xl sm:text-5xl" : "text-2xl"} ${!fallen && (state === "down" || state === "lost") ? "text-amber-ink" : ""}`}>
               {fallen ? `Possible fall. Call ${first} now.` : STATUS[state]}
             </p>
-            <p className={`mt-0.5 ${fallen ? "" : "text-chalk-dim"}`}>
+            <p className={`mt-0.5 ${fallen ? "" : "text-dim"}`}>
               {fallen
                 ? `Care team alerted at ${alertAt}.`
                 : running && tooClose && state === "ok"
@@ -241,11 +241,11 @@ export function FallWatch({
                     if (full) toggleFull();
                     onOpenQueue();
                   }}
-                  className="rounded-md bg-glass px-4 py-2.5 font-bold text-chalk hover:bg-panel-2"
+                  className="btn btn-sm bg-white text-navy hover:bg-soft"
                 >
                   Open the alert
                 </button>
-                <button onClick={() => setAlertAt(null)} className="rounded-md border border-glass px-4 py-2.5 font-bold hover:bg-glass/10">
+                <button onClick={() => setAlertAt(null)} className="min-h-10 rounded-xl border border-white px-4 text-[15px] font-bold hover:bg-white/10">
                   Keep watching
                 </button>
               </>
@@ -256,7 +256,7 @@ export function FallWatch({
                   halt();
                   setState("off");
                 }}
-                className="rounded-md border border-tape px-4 py-2.5 font-bold hover:bg-panel-2"
+                className="btn btn-sm btn-line"
               >
                 Stop camera
               </button>
@@ -264,7 +264,7 @@ export function FallWatch({
             <button
               onClick={toggleFull}
               aria-pressed={full}
-              className={`rounded-md border px-4 py-2.5 font-bold ${fallen ? "border-glass hover:bg-glass/10" : "border-tape hover:bg-panel-2"}`}
+              className={`min-h-10 rounded-xl border px-4 text-[15px] font-bold ${fallen ? "border-white hover:bg-white/10" : "border-line hover:bg-soft"}`}
             >
               {full ? "Exit full screen" : "Full screen"}
             </button>
@@ -275,25 +275,25 @@ export function FallWatch({
       <aside aria-label="Monitoring details" className="flex min-h-0 flex-col gap-6 lg:overflow-y-auto">
         {children}
         <div>
-          <h3 className="font-bold">Camera log</h3>
+          <h2 className="font-bold">Camera log</h2>
           {log.length === 0 ? (
-            <p className="mt-2 text-chalk-dim">Changes show here once the camera is on.</p>
+            <p className="mt-2 text-dim">Changes show here once the camera is on.</p>
           ) : (
-            <ol className="mt-2 divide-y divide-tape border-y border-tape">
+            <ol className="mt-2 divide-y divide-line border-y border-line">
               {log.map((l, i) => (
                 <li key={log.length - i} className="flex gap-3 py-2 text-[15px]">
-                  <span className="shrink-0 tabular-nums text-chalk-dim">{l.at}</span>
-                  <span className={l.state === "fall" ? "text-mred" : l.state === "down" || l.state === "lost" ? "text-mamber" : ""}>{STATUS[l.state]}</span>
+                  <span className="shrink-0 tabular-nums text-dim">{l.at}</span>
+                  <span className={l.state === "fall" ? "text-alert-ink" : l.state === "down" || l.state === "lost" ? "text-amber-ink" : ""}>{STATUS[l.state]}</span>
                 </li>
               ))}
             </ol>
           )}
         </div>
         <div>
-          <button onClick={raise} disabled={!consent} className="rounded-md border border-tape px-4 py-2 font-bold hover:bg-panel-2 disabled:opacity-40">
+          <button onClick={raise} disabled={!consent} className="btn btn-sm btn-line">
             Simulate a fall (demo)
           </button>
-          {!consent && <p className="mt-2 text-sm text-chalk-dim">Needs the consent box ticked.</p>}
+          {!consent && <p className="mt-2 text-sm text-dim">Needs the consent box ticked.</p>}
         </div>
       </aside>
     </div>

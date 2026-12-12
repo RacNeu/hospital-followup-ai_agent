@@ -49,11 +49,11 @@ for (const [name, z] of cases) {
   const { file, fall } = await film(name, z);
   const b = await chromium.launch({ channel: "msedge", args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-video-capture=${file}`, "--enable-unsafe-swiftshader"] });
   const p = await b.newPage({ viewport: { width: 1280, height: 860 } });
-  await p.goto(base + "/demo"); await p.getByRole("button", { name: "Monitoring" }).click(); await p.locator('input[type="checkbox"]').check(); await p.getByRole("button", { name: "Start the camera" }).click();
+  await p.goto(base + "/nurse/monitoring"); await p.locator('input[type="checkbox"]').check(); await p.getByRole("button", { name: "Start the camera" }).click();
   await p.getByText("Watching.", { exact: false }).first().waitFor({ timeout: 60000 }).catch(() => {});
   const alerted = await p.getByText("Possible fall. Call").first().waitFor({ timeout: 24000 }).then(() => true, () => false); // long enough for the clip to play through once or more
   await p.screenshot({ path: resolve(out, `fall-${name.replace(/\W+/g, "-")}-${z}.png`) });
-  const log = (await p.locator("aside ol li").allInnerTexts()).reverse().map((l) => l.replace(/\s+/g, " ").slice(6, 46));
+  const log = (await p.locator("main aside ol li, main section ol li").allInnerTexts()).reverse().map((l) => l.replace(/\s+/g, " ").slice(6, 46));
   const problem = await p.locator("[role=alert]").allInnerTexts(); if (problem.join("").trim()) console.log("   app says:", problem.join(" "));
   if (alerted !== fall) bad++;
   console.log(alerted === fall ? "PASS" : "FAIL", `${name}, ${z} m:`, alerted ? "alert" : "no alert", "|", log.join(" > "));

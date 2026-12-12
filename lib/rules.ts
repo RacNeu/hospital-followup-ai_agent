@@ -31,7 +31,7 @@ export function assessRisk(patient: Patient, a: Answers, prevWeightKg: number | 
   if (missedDiuretic) amber.push(`Missed water pill (${missedDiuretic})`);
 
   // a medicine question needs a nurse's answer but is not a warning sign, so it never escalates to red
-  const question = a.medQuestion ? ["Medicine question to answer"] : [];
+  const question = a.medQuestion ? ["Question for the nurse"] : [];
   const reasons = [...red, ...amber, ...question];
   const level = red.length > 0 || amber.length >= 2 ? "red" : amber.length + question.length > 0 ? "amber" : "green";
   return { level, emergency, reasons };
