@@ -117,7 +117,7 @@ Then start it and open http://localhost:3000:
 npm run dev
 ```
 
-`npm test` runs the 128 tests. They cover the risk rules, emergency and crisis handling, the shared record and queue, fall detection, the backup model, translation checks, FDA and FHIR parsing, and Telegram linking. They need no API key.
+`npm test` runs the 143 tests. They cover the risk rules, emergency and crisis handling, the shared record and queue, fall detection, the backup model, translation checks, FDA and FHIR parsing, and Telegram linking. They need no API key.
 
 ## Limits
 

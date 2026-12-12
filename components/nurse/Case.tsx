@@ -5,6 +5,7 @@ import { Translated, translateText } from "@/components/Translated";
 import { because, clock, firstName, freeSlots, OUTCOMES, sameDay, finishCall, type Item, type Outcome, type Row } from "@/lib/care";
 import { LANGUAGE_NAMES } from "@/lib/seed";
 import { book, draftReply, reply, update } from "@/lib/store";
+import { reassures } from "@/lib/reassure";
 import { LANGS, numbersKept, type Lang } from "@/lib/translate";
 import type { Answers } from "@/lib/types";
 import { ago, dayName, field, stamp, Tag, useWard } from "./ui";
@@ -156,6 +157,7 @@ function Reply({ item, language, first }: { item: Item; language: string; first:
           {out && !numbersKept(text, out) && <p className="mt-0.5 font-semibold text-amber-ink">A number differs between the two. Check it before you send.</p>}
         </div>
       )}
+      {!loading && (reassures(text) || (!!out && reassures(out))) && <p role="status" className="mt-2 text-[15px] font-semibold text-amber-ink">This tells {first} that their health is fine or stable. Send it only if that is your own judgement.</p>}
       {turning === "failed" && <p role="alert" className="mt-2 text-[15px] text-alert-ink">The translation did not work. Nothing was sent. Try again in a moment.</p>}
       {c.labelSources.length > 0 && (
         <p className="mt-2 text-[15px]">
