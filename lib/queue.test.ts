@@ -30,3 +30,15 @@ test("an emergency comes before every other open red, even a newer one", () => {
   const fall = { ...c("fall", "red", "escalated", 3), risk: { level: "red" as const, emergency: true, reasons: [] } };
   expect(sortQueue([c("a", "red", "pending", 4), fall]).map((x) => x.patientId)).toEqual(["fall", "a"]);
 });
+
+test("several messages in one day: an earlier 'doing well' is never offered after a later red one", () => {
+  const g = groupQueue([c("j", "green", "pending", 1), c("j", "green", "pending", 1), c("j", "red", "escalated", 1)]);
+  expect(g.onTrack).toEqual([]);
+  expect(g.needs).toHaveLength(1);
+});
+
+test("a green reply after a red one still open is reviewed on its own, not sent in bulk", () => {
+  const g = groupQueue([c("j", "red", "escalated", 1), c("j", "green", "pending", 1), c("k", "red", "approved", 1), c("k", "green", "pending", 1)]);
+  expect(g.needs.map((x) => `${x.patientId}-${x.risk.level}`)).toEqual(["j-red", "j-green"]);
+  expect(g.onTrack.map((x) => x.patientId)).toEqual(["k"]);
+});

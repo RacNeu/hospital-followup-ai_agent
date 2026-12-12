@@ -17,16 +17,28 @@ export function sortQueue<T>(items: T[], get: (t: T) => CheckIn = self): T[] {
 }
 
 /**
- * Needs you: anything red/amber or escalated. On track: green replies awaiting a send, newest check-in per patient only
- * (an older "doing well" draft must never go out after a newer reply). Sent: approved.
+ * Items must be in arrival order. On track: green replies awaiting a send, only each patient's newest check-in
+ * (an older "doing well" draft must never go out after a newer reply) and only if they have no open red item.
+ * Needs you: anything open that is red, amber or escalated, plus a newest green held back by an open red. Sent: approved.
  */
 export function groupQueue<T>(items: T[], get: (t: T) => CheckIn = self) {
   const sorted = sortQueue(items, get);
-  const newest = new Map<string, number>();
-  for (const t of items) newest.set(get(t).patientId, Math.max(newest.get(get(t).patientId) ?? 0, get(t).day));
+  const newest = new Map<string, T>();
+  const openRed = new Set<string>();
+  for (const t of items) {
+    const c = get(t);
+    const prev = newest.get(c.patientId);
+    if (!prev || c.day >= get(prev).day) newest.set(c.patientId, t);
+    if (c.status !== "approved" && c.risk.level === "red") openRed.add(c.patientId);
+  }
+  const readyGreen = (t: T) => get(t).status === "pending" && get(t).risk.level === "green" && newest.get(get(t).patientId) === t;
   return {
-    needs: sorted.filter((t) => get(t).status !== "approved" && (get(t).risk.level !== "green" || get(t).status === "escalated")),
-    onTrack: sorted.filter((t) => get(t).status === "pending" && get(t).risk.level === "green" && get(t).day === newest.get(get(t).patientId)),
+    needs: sorted.filter(
+      (t) =>
+        get(t).status !== "approved" &&
+        (get(t).risk.level !== "green" || get(t).status === "escalated" || (readyGreen(t) && openRed.has(get(t).patientId))),
+    ),
+    onTrack: sorted.filter((t) => readyGreen(t) && !openRed.has(get(t).patientId)),
     sent: sorted.filter((t) => get(t).status === "approved"),
   };
 }

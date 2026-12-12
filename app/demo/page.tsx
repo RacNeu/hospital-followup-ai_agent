@@ -1,11 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { NurseQueue } from "@/components/NurseQueue";
 import { StateMark } from "@/components/StateMark";
 import { FallWatch, type Shown } from "@/components/FallWatch";
 import { PhonePanel } from "@/components/PhonePanel";
-import { COMPANION_GREETING, dailyQuestion, EMPTY_ANSWERS, FALL_MESSAGE, seedPatients } from "@/lib/seed";
+import { TelegramLink, type Tg } from "@/components/TelegramLink";
+import { COMPANION_GREETING, dailyQuestion, EMPTY_ANSWERS, FALL_MESSAGE, seedPatients, telegramWelcome, UNREADABLE } from "@/lib/seed";
 import { groupQueue } from "@/lib/queue";
 import { isLang, LANGS, type Lang } from "@/lib/translate";
 import { missedCheckIn } from "@/lib/trend";
@@ -26,6 +27,7 @@ type State = {
 
 const STORAGE_KEY = "followup-demo-v2";
 const READ_KEY = "homeward-translate-to";
+const TG_KEY = "homeward-telegram";
 const TONE = { red: "text-mred", amber: "text-mamber", green: "text-mgreen" } as const;
 const TALLY = { red: "call today", amber: "to watch", green: "on track" } as const;
 const fresh = (): State => ({
@@ -50,6 +52,9 @@ export default function Home() {
   const [readIn, setReadIn] = useState<Lang>("en");
   const [watchedId, setWatchedId] = useState(seedPatients[0].id);
   const [watchState, setWatchState] = useState<Shown>("off");
+  const [tg, setTg] = useState<Tg | null>(null);
+  const [tgDown, setTgDown] = useState(false);
+  const [hearing, setHearing] = useState(0);
 
   async function importFhir() {
     setImporting(true);
@@ -77,6 +82,8 @@ export default function Home() {
       if (saved) setS(JSON.parse(saved));
       const lang = localStorage.getItem(READ_KEY);
       if (isLang(lang)) setReadIn(lang);
+      const linked = localStorage.getItem(TG_KEY);
+      if (linked) setTg(JSON.parse(linked));
     } catch {}
     setLoaded(true);
   }, []);
@@ -86,6 +93,108 @@ export default function Home() {
   useEffect(() => {
     if (loaded) localStorage.setItem(READ_KEY, readIn);
   }, [readIn, loaded]);
+  useEffect(() => {
+    if (!loaded) return;
+    if (tg) localStorage.setItem(TG_KEY, JSON.stringify(tg));
+    else localStorage.removeItem(TG_KEY);
+  }, [tg, loaded]);
+
+  /** Also sends a message to the patient's real phone, when one is linked. */
+  async function deliver(id: string, text: string, to = tg) {
+    if (!to || to.patientId !== id) return;
+    try {
+      const res = await fetch("/api/telegram/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ link: to.link, text }),
+      });
+      if (!res.ok) throw new Error((await res.json()).error ?? `HTTP ${res.status}`);
+    } catch (e) {
+      const msg = `Not delivered on Telegram: "${text.slice(0, 60)}…" (${e instanceof Error ? e.message : "failed"})`;
+      const retry = () => {
+        setErrors((er) => er.filter((x) => x.text !== msg));
+        deliver(id, text, to);
+      };
+      setErrors((er) => [...er, { text: msg, retry }]);
+    }
+  }
+
+  // shortcut: reloading the page while a voice message is being read loses it; a server-side store would keep it
+  async function hear(to: Tg, id: number) {
+    const p = s.patients.find((x) => x.id === to.patientId);
+    if (!p) return;
+    setHearing((n) => n + 1);
+    let text = "";
+    try {
+      const res = await fetch("/api/telegram/voice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ link: to.link, id, language: p.language }),
+      });
+      if (res.ok) text = (await res.json()).text;
+    } catch {}
+    setHearing((n) => n - 1);
+    if (text) now.current.receive(p, text, true);
+    else deliver(p.id, UNREADABLE[p.language] ?? UNREADABLE.en, to);
+  }
+
+  function fromTelegram(to: Tg, messages: { text: string; voiceId?: number }[]) {
+    const p = s.patients.find((x) => x.id === to.patientId);
+    if (!p) return;
+    for (const m of messages) if (m.voiceId) hear(to, m.voiceId);
+    if (messages.some((m) => !m.text && !m.voiceId)) deliver(p.id, UNREADABLE[p.language] ?? UNREADABLE.en, to);
+    // people split one answer over several messages; read what arrived together as one reply
+    const said = messages.filter((m) => m.text);
+    if (said.length > 0) receive(p, said.map((m) => m.text).join("\n"));
+  }
+
+  // the poll loop outlives many renders, so it reads the current ones from here
+  const now = useRef({ tg, fromTelegram, receive });
+  useEffect(() => {
+    now.current = { tg, fromTelegram, receive };
+  });
+  const link = tg?.link;
+  useEffect(() => {
+    if (!link) return;
+    let live = true;
+    let fails = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      const to = now.current.tg;
+      if (to) {
+        try {
+          const res = await fetch("/api/telegram/poll", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ link, after: to.after }),
+          });
+          const data = await res.json();
+          if (!live) return;
+          if (res.status === 403) {
+            setTg(null);
+            return setErrors((er) => [...er, { text: "The Telegram link has expired. Connect again to keep using it.", retry: () => setErrors([]) }]);
+          }
+          if (!res.ok) throw new Error();
+          fails = 0;
+          setTgDown(false);
+          if (data.messages.length > 0) {
+            setTg((t) => t && { ...t, after: data.after });
+            now.current.fromTelegram(to, data.messages);
+          }
+        } catch {
+          if (!live) return;
+          if (++fails >= 3) setTgDown(true);
+        }
+      }
+      timer = setTimeout(poll, 2500);
+    };
+    poll();
+    return () => {
+      live = false;
+      clearTimeout(timer);
+      setTgDown(false);
+    };
+  }, [link]);
 
   const push = (id: string, ...msgs: ChatMsg[]) =>
     setS((st) => ({ ...st, chats: { ...st.chats, [id]: [...st.chats[id], ...msgs] } }));
@@ -109,6 +218,7 @@ export default function Home() {
           ? { ...st.chats, [p.id]: [...st.chats[p.id], { from: "system", text: c.draftReply, day }] }
           : st.chats,
       }));
+      if (c.risk.emergency) deliver(p.id, c.draftReply);
     } catch (e) {
       const text = `${p.name}, day ${day}: ${e instanceof Error ? e.message : "check-in failed"}`;
       const retry = () => {
@@ -126,6 +236,19 @@ export default function Home() {
     setS((st) => ({ ...st, day }));
     for (const p of s.patients) {
       const q: ChatMsg = { from: "agent", text: dailyQuestion(p), day };
+      if (tg?.patientId === p.id) {
+        // a real person is answering: no script, and a day that ends without a word from them was missed
+        const silent = s.day > 0 && !s.chats[p.id].some((m) => m.from === "patient" && m.day === s.day);
+        push(p.id, q);
+        deliver(p.id, q.text);
+        if (silent) {
+          setS((st) => ({
+            ...st,
+            items: [...st.items, { key: `${p.id}-${s.day}-missed`, checkIn: missedCheckIn(p, s.day, st.items.map((i) => i.checkIn)) }],
+          }));
+        }
+        continue;
+      }
       const answer = p.script[day];
       if (!answer) {
         // shortcut: in the demo "no scripted reply" stands for "no reply by noon"
@@ -142,13 +265,13 @@ export default function Home() {
     }
   }
 
-  function send(text: string, voice?: boolean) {
-    const p = s.patients.find((x) => x.id === s.selected)!;
+  function receive(p: Patient, text: string, voice?: boolean) {
     const day = Math.max(s.day, 1);
     const msg: ChatMsg = { from: "patient", text, day, ...(voice && { voice }) };
     push(p.id, msg);
     checkIn(p, day, text, s.chats[p.id], s.lastWeight[p.id]);
   }
+  const send = (text: string, voice?: boolean) => receive(s.patients.find((x) => x.id === s.selected)!, text, voice);
 
   async function talk(text: string, voice?: boolean) {
     const p = s.patients.find((x) => x.id === s.selected)!;
@@ -182,6 +305,7 @@ export default function Home() {
   }
 
   function update(key: string, patch: Partial<CheckIn>, reply?: string) {
+    if (reply) deliver(s.items.find((i) => i.key === key)!.checkIn.patientId, reply);
     setS((st) => {
       const item = st.items.find((i) => i.key === key)!;
       const id = item.checkIn.patientId;
@@ -220,6 +344,7 @@ export default function Home() {
       items: [...st.items, { key: `${watched.id}-fall-${Date.now()}`, checkIn: c }],
       chats: { ...st.chats, [watched.id]: [...st.chats[watched.id], { from: "system", text, day }] },
     }));
+    deliver(watched.id, text);
   }
 
   const needs = groupQueue(s.items, (i) => i.checkIn).needs.length;
@@ -319,6 +444,7 @@ export default function Home() {
               onClick={() => {
                 setS(fresh());
                 setErrors([]);
+                setTg((t) => (t && seedPatients.some((p) => p.id === t.patientId) ? t : null));
               }}
               className="rounded-md border border-tape px-4 py-2 font-bold hover:bg-panel-2"
             >
@@ -373,6 +499,19 @@ export default function Home() {
               What the patient sees
             </h2>
             <div className="mb-3">{patientTabs(selected.id, (id) => setS((st) => ({ ...st, selected: id })), "Choose whose phone to show")}</div>
+            <TelegramLink
+              key={selected.id}
+              patient={selected}
+              tg={tg}
+              tgName={s.patients.find((p) => p.id === tg?.patientId)?.name ?? "a patient"}
+              down={tgDown}
+              hearing={hearing > 0}
+              onLinked={(t) => {
+                setTg(t);
+                deliver(selected.id, telegramWelcome(selected) + (s.day > 0 ? `\n\n${dailyQuestion(selected)}` : ""), t);
+              }}
+              onDisconnect={() => setTg(null)}
+            />
             <PhonePanel
               patient={selected}
               mode={mode}

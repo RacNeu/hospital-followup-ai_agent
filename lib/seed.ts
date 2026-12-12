@@ -119,3 +119,14 @@ export const COMPANION_GREETING: Record<string, (first: string) => string> = {
 export function fixedTranslation(text: string, to: string): string | undefined {
   return [EMERGENCY, FALL_MESSAGE, CRISIS_MESSAGE].find((m) => Object.values(m).includes(text))?.[to];
 }
+
+/** First Telegram message. Always in English too: whoever plays the patient must understand that this is a demo. */
+export const telegramWelcome = (patient: Patient) =>
+  `This is the Homeward demo. You are now playing ${patient.name}, a made-up patient. Please do not send real health information. No medical staff read this chat: in a real emergency, call your local emergency number.\n\nAnswer the daily check-in by text or voice message.`;
+
+// Fixed reply to a photo, a sticker or a voice message nobody could make out.
+export const UNREADABLE: Record<string, string> = {
+  en: "Sorry, we could not read that. Please send it again as text or a voice message.",
+  es: "Lo sentimos, no pudimos leer eso. Envíelo de nuevo como texto o mensaje de voz.",
+  tl: "Pasensya na, hindi namin nabasa iyon. Pakipadala ulit bilang text o voice message.",
+};

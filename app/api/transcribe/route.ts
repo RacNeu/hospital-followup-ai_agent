@@ -1,6 +1,4 @@
-import { google } from "@ai-sdk/google";
-import { generateText } from "ai";
-import { LANGUAGE_NAMES } from "@/lib/seed";
+import { transcribe } from "@/lib/transcribe";
 
 const MAX_BYTES = 4 * 1024 * 1024; // under Vercel's 4.5 MB request body limit
 
@@ -19,23 +17,7 @@ export async function POST(req: Request) {
     return Response.json({ error: "Server is missing GOOGLE_GENERATIVE_AI_API_KEY" }, { status: 500 });
   }
   try {
-    const { text } = await generateText({
-      model: google(process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite"),
-      providerOptions: { google: { thinkingConfig: { thinkingLevel: "low" } } },
-      messages: [
-        {
-          role: "user",
-          content: [
-            { type: "file", mediaType: audio.type || "audio/webm", data: new Uint8Array(await audio.arrayBuffer()) },
-            {
-              type: "text",
-              text: `Transcribe this voice message from a patient. It is most likely in ${LANGUAGE_NAMES[language] ?? language}. Write exactly what they said in the language they spoke, with numbers as digits. Output only the transcript. If there is no speech, output an empty string.`,
-            },
-          ],
-        },
-      ],
-    });
-    return Response.json({ text: text.trim() });
+    return Response.json({ text: await transcribe(new Uint8Array(await audio.arrayBuffer()), audio.type || "audio/webm", language) });
   } catch (e) {
     console.error("transcribe failed", e);
     return Response.json({ error: e instanceof Error ? e.message : "Transcription failed" }, { status: 500 });

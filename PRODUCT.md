@@ -26,6 +26,7 @@ The agent never decides alone. Risk comes from published heart-failure warning r
 - Nurse queue groups: Needs you / On track / Sent today; cards carry a triage colour strip (red, amber, green), reason tags, a weight trend line, FDA source links, and an editable draft reply.
 - Patient phone has two conversations: Care team (check-ins) and Companion (AI friend for plan explanations and emotional support, with crisis detection that shows the 988 line and alerts the nurse).
 - Optional at-home camera fall detection runs on-device (MediaPipe Pose) with explicit consent.
+- One patient at a time can be played from a real phone over Telegram: a one-time QR code links one private chat to the open demo page. Care replies still wait for the nurse; no chat is stored on the server.
 - Nurses read and write in any of 14 languages: the original stays on screen, a changed number is flagged, and fixed safety messages use their approved versions.
 - Patients can be imported from a FHIR R4 server (public SMART Health IT sandbox, synthetic records).
 
