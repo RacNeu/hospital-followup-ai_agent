@@ -60,7 +60,7 @@ export function Dashboard() {
         ))}
       </dl>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_344px]">
+      <div className="grid items-start gap-5 min-[1440px]:grid-cols-[minmax(0,1fr)_344px]">
         <Panel
           title="Priority queue"
           action={
@@ -76,7 +76,7 @@ export function Dashboard() {
           {shown.length === 0 ? <Empty>{filter === "Resolved" ? "Nothing settled yet today." : filter === "All" ? "Every patient is settled for today." : "Nobody here right now."}</Empty> : <Queue rows={shown} />}
         </Panel>
 
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-1">
+        <div className="grid gap-5 sm:grid-cols-2 min-[1440px]:grid-cols-1">
           <Panel title="Today’s schedule" action={<Link href="/nurse/follow-ups" className="link text-[15px]">All follow-ups</Link>}>
             {today.length === 0 ? <Empty>No calls or visits today.</Empty> : (
               <ol className="grid gap-1">
