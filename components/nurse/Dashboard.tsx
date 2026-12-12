@@ -2,10 +2,11 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Pip, useStill } from "@/components/pip/Pip";
-import { because, clock, DAY, firstName, sameDay, type Row } from "@/lib/care";
+import { because, clock, DAY, firstName, helloAt, sameDay, type Row } from "@/lib/care";
 import { RiskWeek, Spark } from "./charts";
 import { weightSeries } from "@/lib/trend";
 import { activity, briefing, shiftOf } from "./brief";
+import { HelloButton } from "./Hello";
 import { ago, Avatar, dayName, Empty, Panel, recordNo, signed, Tag, useWard } from "./ui";
 
 const FILTERS = {
@@ -35,7 +36,10 @@ export function Dashboard() {
           <h1 className="text-[28px] font-extrabold tracking-[-0.025em] sm:text-[32px]">{shift.hello}, Ana</h1>
           <p className="mt-0.5 text-dim">{new Date(now).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}. {shift.name}</p>
           <p className="mt-4 max-w-[46em] text-pretty text-lg">{brief.text}</p>
-          {brief.first && <button onClick={() => open(brief.first!.patient.id)} className="btn btn-sm mt-4">Start with {firstName(brief.first.patient)}</button>}
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            {brief.first && <button onClick={() => open(brief.first!.patient.id)} className="btn btn-sm">Start with {firstName(brief.first.patient)}</button>}
+            <HelloButton />
+          </div>
         </div>
         <Pip glasses move="idle" className="-mb-4 w-[118px] shrink-0 self-end sm:mr-6 sm:w-[176px]" />
       </section>
@@ -142,6 +146,7 @@ function Queue({ rows }: { rows: Row[] }) {
       {rows.map((r) => {
         const p = r.patient;
         const at = r.open[0]?.at;
+        const asked = helloAt(care, p.id, now);
         const points = weightSeries(p, care.items.map((i) => i.checkIn));
         const todo = r.state === "urgent" ? "Book a call" : r.state === "review" ? "Review" : r.state === "booked" ? "Record call" : "Open";
         return (
@@ -149,7 +154,7 @@ function Queue({ rows }: { rows: Row[] }) {
             <Avatar name={p.name} />
             <div className="min-w-0 max-md:col-span-2">
               <p><Link href={`/nurse/patients/${p.id}`} className="font-bold hover:underline">{p.name}</Link> <span className="text-sm text-dim">{recordNo(care, p)}</span></p>
-              <p className="text-[15px] leading-snug">{because(r.reasons) || (r.state === "waiting" ? "No check-in yet today" : "Nothing to act on")}</p>
+              <p className="text-[15px] leading-snug">{because(r.reasons) || (r.state !== "waiting" ? "Nothing to act on" : asked ? `Message sent at ${clock(asked)}, no answer yet` : "No check-in yet today")}</p>
               {at && <p className="text-sm text-dim">{ago(at, now)}</p>}
             </div>
             <div className="flex items-center gap-2.5 max-md:col-start-2">

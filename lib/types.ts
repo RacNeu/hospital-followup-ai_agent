@@ -30,7 +30,7 @@ export type Patient = {
 
 export type Risk = { level: "green" | "amber" | "red"; emergency: boolean; reasons: string[] };
 
-export type ChatMsg = { from: "agent" | "patient" | "nurse" | "system"; text: string; day: number; at?: number; voice?: boolean };
+export type ChatMsg = { from: "agent" | "patient" | "nurse" | "system"; text: string; day: number; at?: number; voice?: boolean; daily?: boolean };
 
 export type CheckIn = {
   patientId: string;

@@ -24,6 +24,8 @@ for (const [w, h] of [[390, 844], [768, 1024], [1440, 900]]) {
     await p.screenshot({ path: `.impeccable/review/c-${w}${path.replace(/\//g, "_")}.png`, fullPage: true });
   }
   await p.goto(base + "/nurse"); await p.getByRole("button", { name: /Book a call.*Teresa/ }).click(); await check(p, `${w} case`); await p.screenshot({ path: `.impeccable/review/c-${w}_case.png` });
+  await p.goto(base + "/nurse"); await p.getByRole("button", { name: "Send daily check-in" }).click(); await p.getByRole("button", { name: "Everyone" }).click(); await check(p, `${w} daily message`); await p.screenshot({ path: `.impeccable/review/c-${w}_hello.png` });
+  await p.goto(base + "/nurse/follow-ups"); await p.getByRole("button", { name: "Month" }).click(); await check(p, `${w} month`);
   await p.goto(base + "/patient"); await check(p, `${w} patient welcome`);
   await p.getByRole("button", { name: "Tagalog" }).click(); await check(p, `${w} patient home tl`); await p.screenshot({ path: `.impeccable/review/c-${w}_home-tl.png` });
   for (const t of [1, 2, 3, 4]) { await p.getByRole("navigation").getByRole("button").nth(t).click(); await check(p, `${w} patient tab ${t}`); await p.screenshot({ path: `.impeccable/review/c-${w}_tab${t}.png` }); }

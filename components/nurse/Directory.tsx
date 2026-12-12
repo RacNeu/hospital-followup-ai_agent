@@ -4,6 +4,7 @@ import Link from "next/link";
 import { addPatients, dayOf, NURSE, parseMeds, sameDay, uid, type RowState } from "@/lib/care";
 import { LANGUAGE_NAMES } from "@/lib/seed";
 import { importFhir, update } from "@/lib/store";
+import { HelloButton } from "./Hello";
 import { Avatar, Empty, field, recordNo, Sheet, signed, stamp, stateLabel, Tag, useWard } from "./ui";
 
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -45,6 +46,7 @@ export function Directory() {
           >
             {importing ? "Reading records…" : imported ? "Records imported" : "Import from hospital records"}
           </button>
+          <HelloButton />
           <button onClick={() => setAdding(true)} className="btn btn-sm">Add a patient</button>
         </div>
       </div>

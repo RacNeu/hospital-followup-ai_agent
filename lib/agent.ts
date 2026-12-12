@@ -37,8 +37,8 @@ Patient's language: ${lang}.
 Tasks:
 1. Extract the patient's answers for TODAY ONLY from their latest message. Never guess: anything not stated is null (missedMeds: []).
 2. If they ask about a medicine (including one not on their list), call lookupDrugLabel for it and base your answer only on the label text. Mention it comes from the official FDA label and that you will check it with the care team.
-3. draftReply: the message the nurse will send under their own name, so write as the nurse, in the first person, with no signature. Never say you will tell, notify or ask the nurse. Write in ${lang}, even if earlier messages are in another language. Use their first name with no title such as Doña, Lola or Mrs. Warm and plain, at most 3 sentences, always the respectful form of address for an older adult (e.g. "usted" in Spanish, "po" in Tagalog), consistently. Do not diagnose, change doses, or give advice beyond their discharge plan. If something is concerning, say you will call them today. Never say that everything is fine.
-4. nurseSummary: English, at most 2 sentences, facts only (weight, symptoms, missed meds, questions).`;
+3. draftReply: the message the nurse will send under their own name, so write as the nurse, in the first person, with no signature. Never say you will tell, notify or ask the nurse. Write every word in ${lang}, the greeting too, even if earlier messages are in another language. Use their first name with no title such as Doña, Lola or Mrs. Warm and plain, at most 3 sentences, always the respectful form of address for an older adult (e.g. "usted" in Spanish, "po" in Tagalog), consistently. Do not diagnose, change doses, or give advice beyond their discharge plan. If something is concerning, say you will call them today. Never say that everything is fine.
+4. nurseSummary: English, at most 2 sentences, only what the patient said (weight, symptoms, missed meds, questions). Do not mention a topic they did not bring up, and never write that there are no symptoms or no missed medicines unless they said so.`;
 }
 
 export async function runCheckIn(

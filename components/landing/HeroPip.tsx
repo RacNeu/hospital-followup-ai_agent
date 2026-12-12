@@ -1,12 +1,12 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pip, setStill, useStill } from "@/components/pip/Pip";
+import { Pip, useStill } from "@/components/pip/Pip";
 import type { Move } from "@/lib/pip/moves";
 
 const MOVES = { wave: "Wave", walk: "Walk", run: "Run", listen: "Listen", think: "Think", comfort: "Comfort", celebrate: "Celebrate" } as const;
 type Ask = keyof typeof MOVES;
 
-/** Pip runs in from the left, waves, and does what the visitor asks. The hero's own content is `children`. */
+/** Pip runs in, waves, and does what the visitor asks. The hero's own content is `children`. */
 export function Hero({ children }: { children: React.ReactNode }) {
   const hero = useRef<HTMLElement>(null);
   const walker = useRef<HTMLDivElement>(null);
@@ -20,7 +20,10 @@ export function Hero({ children }: { children: React.ReactNode }) {
 
   const home = () => {
     const w = hero.current!.clientWidth;
-    return Math.max(8, w * (w < 900 ? 0.5 : 0.63) - walker.current!.clientWidth / 2);
+    const pip = walker.current!.clientWidth;
+    if (w < 1024) return Math.max(8, (w - pip) / 2);
+    const words = Math.max(0, (w - 1280) / 2) + 28 + Math.max(530, Math.min(w * 0.043, 72) * 8.25); // right edge of the headline and the line under it
+    return words + 56 - pip * 0.08; // a small step after the words; the drawing has 8% of air at its side
   };
   const place = (to: number) => {
     x.current = to;
@@ -55,13 +58,23 @@ export function Hero({ children }: { children: React.ReactNode }) {
       trip.current?.cancel();
       place(home());
     } else if (x.current === null) {
-      place(-el.clientWidth);
+      const w = hero.current!.clientWidth;
+      place(w < 1024 ? -el.clientWidth : w); // on wide screens from the right, so Pip never passes behind the words
       go(home(), "run", () => settle("wave", 2600));
-    }
+    } else place(home());
     el.style.visibility = "visible";
   }, [still, go]);
   useEffect(() => {
-    const onResize = () => place(Math.min(x.current ?? 0, hero.current!.clientWidth - walker.current!.clientWidth - 8));
+    let was = hero.current!.clientWidth;
+    const onResize = () => {
+      const w = hero.current!.clientWidth;
+      if (w === was) return; // a phone hiding its address bar
+      was = w;
+      trip.current?.cancel();
+      setDir(1);
+      settle("idle", 0);
+      place(home());
+    };
     window.addEventListener("resize", onResize);
     return () => {
       window.removeEventListener("resize", onResize);
@@ -74,7 +87,9 @@ export function Hero({ children }: { children: React.ReactNode }) {
     if ((m === "walk" || m === "run") && !still) {
       const w = hero.current!.clientWidth;
       const pip = walker.current!.clientWidth;
-      return go((x.current ?? 0) > w * 0.45 ? 20 : w - pip - 20, m, () => settle("idle", 0));
+      const far = w - pip - 20;
+      const near = w < 1024 ? 20 : home(); // on wide screens the words are on the left, so Pip stays to the right of them
+      return go((x.current ?? 0) > (near + far) / 2 ? near : far, m, () => settle("idle", 0));
     }
     trip.current?.finish();
     setDir(1);
@@ -83,9 +98,9 @@ export function Hero({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <section ref={hero} className="relative overflow-hidden bg-linear-to-b from-[#F8FBFB] to-[#DCEFEB]">
+      <section ref={hero} className="relative overflow-hidden bg-linear-to-b from-[#F8FBFB] to-[#DCEFEB] lg:min-h-[max(470px,34vw)]">
         {children}
-        <div ref={walker} className="absolute bottom-[34px] left-0 w-[clamp(210px,27vw,360px)] will-change-transform" style={{ visibility: "hidden" }}>
+        <div ref={walker} className="absolute bottom-5 left-0 w-[clamp(168px,18vw,420px)] will-change-transform" style={{ visibility: "hidden" }}>
           <Pip move={still && !asked ? "wave" : move} dir={dir} />
           <button onClick={() => ask("wave")} aria-label="Say hello to Pip" className="absolute inset-[12%_8%_4%] rounded-full" />
         </div>
@@ -101,14 +116,5 @@ export function Hero({ children }: { children: React.ReactNode }) {
         </div>
       </div>
     </>
-  );
-}
-
-export function MotionToggle({ className = "" }: { className?: string }) {
-  const still = useStill();
-  return (
-    <button onClick={() => setStill(!still)} className={`min-h-11 text-[15px] link ${className}`}>
-      {still ? "Turn on animation" : "Turn off animation"}
-    </button>
   );
 }

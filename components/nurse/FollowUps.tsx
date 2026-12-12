@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { addTask, clock, DAY, finishTask, firstName, midnight, moveTask, NURSE, sameDay, type Task } from "@/lib/care";
+import { addTask, clock, finishTask, firstName, moveTask, NURSE, sameDay, type Task } from "@/lib/care";
 import { book, update } from "@/lib/store";
 import { dayName, Empty, field, Panel, Sheet, stamp, useWard } from "./ui";
 
@@ -13,13 +13,23 @@ const inputTime = (t: number) => new Date(t - new Date(t).getTimezoneOffset() * 
 
 export function FollowUps() {
   const { care, now, open } = useWard();
-  const [week, setWeek] = useState(0);
+  const [view, setView] = useState<"Week" | "Month">("Week");
+  const [shown, setShown] = useState<number | null>(null); // a day in the week or month on screen; null follows the clock
   const [picked, setPicked] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
+  const [all, setAll] = useState(false);
   const [moving, setMoving] = useState<string | null>(null);
 
-  const start = midnight(midnight(now) - ((new Date(now).getDay() + 6) % 7) * DAY + DAY / 2) + week * 7 * DAY;
-  const days = Array.from({ length: 7 }, (_, i) => midnight(start + i * DAY + DAY / 2));
+  const month = view === "Month";
+  const at = new Date(shown ?? now);
+  const first = month ? new Date(at.getFullYear(), at.getMonth(), 1) : at;
+  const monday = first.getDate() - ((first.getDay() + 6) % 7);
+  const last = new Date(at.getFullYear(), at.getMonth() + 1, 0).getDate();
+  const days = Array.from({ length: month ? Math.ceil((1 - monday + last) / 7) * 7 : 7 }, (_, i) => new Date(at.getFullYear(), at.getMonth(), monday + i).getTime());
+  const move = (by: 1 | -1) => (setPicked(null), setShown(month ? new Date(at.getFullYear(), at.getMonth() + by, 1).getTime() : new Date(at.getFullYear(), at.getMonth(), at.getDate() + by * 7).getTime()));
+  const dueOn = (d: number) => care.tasks.filter((t) => sameDay(t.due, d)).sort((a, b) => a.due - b.due);
+  const who = (t: Task) => firstName(care.patients.find((p) => p.id === t.patientId)!);
+  const long = (t: number) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
   const name = (id: string) => care.patients.find((p) => p.id === id)!.name;
   const left = care.tasks.filter((t) => !t.done && (t.kind !== "visit" || t.due > now) && (picked === null || sameDay(t.due, picked))).sort((a, b) => a.due - b.due);
   const groups: [string, Task[]][] = [
@@ -40,19 +50,51 @@ export function FollowUps() {
       </div>
 
       <Panel
-        title={`${new Date(days[0]).toLocaleDateString("en-GB", { day: "numeric", month: "long" })} to ${new Date(days[6]).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`}
+        title={month ? at.toLocaleDateString("en-GB", { month: "long", year: "numeric" }) : `${long(days[0])} to ${long(days[6])}`}
         action={
-          <div className="flex gap-2">
-            <button onClick={() => setWeek(week - 1)} className="btn btn-sm btn-line">Earlier</button>
-            <button onClick={() => (setWeek(0), setPicked(null))} disabled={week === 0 && picked === null} className="btn btn-sm btn-line">This week</button>
-            <button onClick={() => setWeek(week + 1)} className="btn btn-sm btn-line">Later</button>
+          <div className="flex flex-wrap gap-2">
+            <div role="group" aria-label="Calendar view" className="mr-2 flex rounded-xl bg-bg p-1 ring-1 ring-inset ring-line">
+              {(["Week", "Month"] as const).map((v) => (
+                <button key={v} aria-pressed={view === v} onClick={() => (setView(v), setShown(picked ?? shown))} className="min-h-8 rounded-lg px-3.5 text-[15px] font-semibold hover:bg-soft aria-pressed:bg-navy aria-pressed:text-white">{v}</button>
+              ))}
+            </div>
+            <button onClick={() => move(-1)} className="btn btn-sm btn-line">Earlier</button>
+            <button onClick={() => (setShown(null), setPicked(null))} disabled={shown === null && picked === null} className="btn btn-sm btn-line">Today</button>
+            <button onClick={() => move(1)} className="btn btn-sm btn-line">Later</button>
           </div>
         }
       >
+        {month ? (
+          <div role="group" aria-label="Month calendar">
+            <div aria-hidden className="grid grid-cols-7 pb-1.5 text-center text-[15px] font-semibold text-dim">{days.slice(0, 7).map((d) => <span key={d}>{new Date(d).toLocaleDateString("en-GB", { weekday: "short" })}</span>)}</div>
+            <ol className="grid grid-cols-7 gap-px overflow-hidden rounded-xl border border-line bg-line">
+              {days.map((d) => {
+                const due = dueOn(d);
+                const fits = due.length > 3 ? 2 : 3;
+                const other = new Date(d).getMonth() !== at.getMonth();
+                return (
+                  <li key={d} className={`flex min-w-0 flex-col gap-1 p-1 md:min-h-[122px] md:p-1.5 ${picked === d ? "bg-soft" : other ? "bg-bg" : "bg-white"}`}>
+                    <button aria-pressed={picked === d} onClick={() => setPicked(picked === d ? null : d)} className="flex min-h-[52px] flex-col items-center gap-0.5 rounded-lg pt-1 hover:bg-soft md:min-h-8 md:flex-row md:items-center md:pt-0">
+                      <span className={`grid size-7 place-items-center rounded-full text-[15px] font-semibold tabular-nums ${sameDay(d, now) ? "bg-navy text-white" : other ? "text-dim" : ""}`}>{new Date(d).getDate()}</span>
+                      <span className="sr-only">{new Date(d).toLocaleDateString("en-GB", { month: "long" })}, {new Date(d).toLocaleDateString("en-GB", { weekday: "long" })}</span>
+                      {due.length > 0 && <span className="min-w-5 rounded-md bg-teal px-1 text-center text-sm font-semibold leading-5 tabular-nums text-white md:hidden">{due.length}<span className="sr-only"> planned</span></span>}
+                    </button>
+                    {due.slice(0, fits).map((t) => (
+                      <button key={t.id} title={`${clock(t.due)} ${t.title}, ${name(t.patientId)}`} onClick={() => open(t.patientId)} className={`block min-h-6 truncate rounded-md px-1.5 text-left text-sm leading-6 max-md:hidden ${t.done ? "bg-bg text-dim line-through" : KIND[t.kind].tone}`}>
+                        <span className="tabular-nums">{clock(t.due)}</span> <b className="font-semibold">{who(t)}</b><span className="sr-only">, {t.title}</span>
+                      </button>
+                    ))}
+                    {due.length > fits && <button onClick={() => setPicked(d)} className="min-h-6 rounded-md px-1.5 text-left text-sm font-semibold text-deep hover:underline max-md:hidden">{due.length - fits} more</button>}
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        ) : (
         <div className="relative -mx-5 overflow-x-auto px-5" tabIndex={0} role="group" aria-label="Week calendar">
           <ol className="grid min-w-[840px] grid-cols-7 gap-px overflow-hidden rounded-xl border border-line bg-line">
             {days.map((d) => {
-              const due = care.tasks.filter((t) => sameDay(t.due, d)).sort((a, b) => a.due - b.due);
+              const due = dueOn(d);
               const today = sameDay(d, now);
               return (
                 <li key={d} className={`flex min-h-[170px] flex-col gap-1.5 p-2 ${picked === d ? "bg-soft" : "bg-white"}`}>
@@ -62,7 +104,7 @@ export function FollowUps() {
                   </button>
                   {due.map((t) => (
                     <button key={t.id} onClick={() => open(t.patientId)} className={`rounded-lg px-2 py-1.5 text-left text-sm leading-snug ${t.done ? "bg-bg text-dim line-through" : KIND[t.kind].tone}`}>
-                      <b className="tabular-nums">{clock(t.due)}</b> {t.kind === "visit" ? `${firstName(care.patients.find((p) => p.id === t.patientId)!)}, clinic` : t.title}
+                      <b className="tabular-nums">{clock(t.due)}</b> {t.kind === "visit" ? `${who(t)}, ${/clinic$/i.test(t.title) ? "clinic" : t.title.toLowerCase()}` : t.title}
                     </button>
                   ))}
                 </li>
@@ -70,6 +112,7 @@ export function FollowUps() {
             })}
           </ol>
         </div>
+        )}
       </Panel>
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_344px]">
@@ -79,7 +122,7 @@ export function FollowUps() {
             <section key={title} aria-label={title} className="mt-5 first:mt-0">
               <h3 className={`text-[15px] font-bold ${title === "Overdue" ? "text-alert-ink" : "text-dim"}`}>{title}</h3>
               <ul className="divide-y divide-line">
-                {g.map((t) => (
+                {(title === "Later" && !all ? g.slice(0, 6) : g).map((t) => (
                   <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
                     <span className={`rounded-lg px-2.5 py-1 text-sm font-semibold ${KIND[t.kind].tone}`}>{KIND[t.kind].label}</span>
                     <div className="mr-auto min-w-[180px]">
@@ -112,6 +155,7 @@ export function FollowUps() {
                   </li>
                 ))}
               </ul>
+              {title === "Later" && g.length > 6 && <button onClick={() => setAll(!all)} className="link min-h-11">{all ? "Show fewer" : `Show ${g.length - 6} more`}</button>}
             </section>
           ))}
         </Panel>

@@ -234,6 +234,24 @@ export function rows(c: Care, now: number): Row[] {
   return sorted.sort((a, b) => ORDER[a.state] - ORDER[b.state] || Number(b.open[0]?.checkIn.risk.emergency ?? false) - Number(a.open[0]?.checkIn.risk.emergency ?? false) || (b.last?.at ?? 0) - (a.last?.at ?? 0));
 }
 
+/* ---------- the daily check-in message, sent to many patients at once ---------- */
+/** Why this patient must not get the group message, or null. An urgent sign needs a voice on the phone. */
+export const noHello = (r: Row): string | null =>
+  r.open.some((i) => i.checkIn.risk.level === "red") ? (r.call && r.state !== "urgent" ? "Urgent. A call is booked." : "Urgent. Needs a call, not a message.") : null;
+
+/** When today's message went to this patient. */
+export const helloAt = (c: Care, id: string, now: number) => c.chats[id]?.findLast((m) => m.daily && m.at && sameDay(m.at, now))?.at;
+
+/** Checked again here, because a patient can turn urgent while the nurse is still choosing. */
+export function sayHello(c: Care, id: string, text: string, now: number): Care {
+  const r = rows(c, now).find((x) => x.patient.id === id);
+  return !r || noHello(r) ? c : say(c, id, { from: "nurse", text, daily: true }, now);
+}
+
+/** True when what the patient writes now is the answer to today's message, so it counts as their check-in. */
+export const answersHello = (c: Care, id: string, now: number) =>
+  !!helloAt(c, id, now) && !c.items.some((i) => i.checkIn.patientId === id && sameDay(i.at, now) && (i.via === "form" || i.via === "message"));
+
 /* ---------- the nurse's own entries ---------- */
 export const addTask = (c: Care, t: Omit<Task, "id">): Care => ({ ...c, tasks: [...c.tasks, { ...t, id: uid() }] });
 export const finishTask = (c: Care, id: string, now: number): Care => ({ ...c, tasks: c.tasks.map((t) => (t.id === id ? { ...t, done: { at: now, outcome: "Done" } } : t)) });

@@ -20,5 +20,5 @@ await m.getByRole("navigation").getByRole("button", { name: "Pip" }).click(); aw
 const w = await b.newPage({ viewport: { width: 1600, height: 880 } });
 await w.setContent(`<body style="margin:0;background:#F4F7F8;display:flex;justify-content:center;gap:22px;align-items:center;height:880px">${pics.map((d) => `<div style="background:#17384A;padding:8px;border-radius:40px"><img style="display:block;width:355px;border-radius:32px" src="data:image/png;base64,${d}"></div>`).join("")}</body>`);
 await w.waitForTimeout(400); await w.screenshot({ path: "docs/images/patient-app.png" });
-const o = await b.newPage({ viewport: { width: 1200, height: 630 } }); await o.goto(base); await o.waitForTimeout(2500); await o.screenshot({ path: "public/og.png" });
+const o = await b.newPage({ viewport: { width: 1200, height: 630 } }); await o.goto(base); await o.waitForTimeout(3600); await o.screenshot({ path: "public/og.png" });
 await b.close();

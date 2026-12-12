@@ -20,7 +20,9 @@ export function Home({ fresh, onStart }: { fresh: boolean; onStart: () => void }
   const booked = openCall(care, p.id);
   const call = booked && booked.due > now - 3_600_000 ? booked : undefined;
   const green = today?.checkIn.risk.level === "green";
-  const unread = (care.chats[p.id] ?? []).slice(care.seen[p.id] ?? 0).some((m) => m.from === "nurse");
+  const chat = care.chats[p.id] ?? [];
+  const hello = today || call ? undefined : chat.findLast((m) => m.daily && m.at && sameDay(m.at, now));
+  const unread = chat.slice(care.seen[p.id] ?? 0).some((m) => m.from === "nurse" && m !== hello);
   const name = firstName(p);
 
   // Pip tells the patient about a call the moment the nurse books it
@@ -44,10 +46,21 @@ export function Home({ fresh, onStart }: { fresh: boolean; onStart: () => void }
   return (
     <div className="flex flex-col px-5 pb-8 pt-5">
       <H1>{call ? (sameDay(call.due, now) ? t.callTitle(clock(call.due)) : t.callTitleLater(new Date(call.due).toLocaleDateString(LOCALE[lang], { weekday: "long" }), clock(call.due))) : today ? t.doneTitle(name) : t.hello(new Date(now).getHours(), name)}</H1>
-      <p className="mt-2.5 text-pretty text-dim">{call ? t.callText : today ? (green ? t.doneText : t.doneReview) : t.readyText}</p>
+      {hello ? (
+        <Card className="mt-3.5 py-4">
+          <p className="text-[17px] text-dim">{t.from.nurse}, {clock(hello.at!)}</p>
+          <p className="mt-0.5 whitespace-pre-line font-semibold">{hello.text}</p>
+          <div className="flex flex-wrap gap-x-6">
+            <button onClick={() => go("messages")} className="link mt-1 min-h-11">{t.write}</button>
+            {voice.on && <button onClick={() => voice.say(hello.text)} className="link mt-1 min-h-11">{t.listen}</button>}
+          </div>
+        </Card>
+      ) : (
+        <p className="mt-2.5 text-pretty text-dim">{call ? t.callText : today ? (green ? t.doneText : t.doneReview) : t.readyText}</p>
+      )}
 
       <div className="relative mx-auto mt-5 w-full max-w-[300px]">
-        <div className="mb-3 grid min-h-[64px] place-items-center text-center"><Bubble>{bubble ?? t.sayHi}</Bubble></div>
+        <div className={`mb-3 grid place-items-center text-center ${hello ? "" : "min-h-[64px]"}`}><Bubble>{bubble ?? t.sayHi}</Bubble></div>
         <button onClick={() => cheer()} aria-label={t.sayHi} className="mx-auto block w-[216px] rounded-[90px] active:scale-[0.98]">
           {fresh && !act ? <RunIn then={green ? "celebrate" : "comfort"} /> : <Pip move={move} />}
         </button>

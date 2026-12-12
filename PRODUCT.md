@@ -29,7 +29,8 @@ The agent never decides alone. Risk comes from published heart-failure warning r
 - Pip is the patient's companion: talks and listens in English, Spanish and Tagalog, explains the plan and keeps people company. Weights, symptoms and medicine questions told to Pip go to the nurse. Chest pain, fainting or breathlessness at rest gets the fixed emergency screen without waiting for the AI.
 - Optional at-home camera fall detection runs on-device (MediaPipe Pose) with explicit consent. It alerts on a fast drop in any direction when the person does not get up within 3 seconds, also when they fall out of the picture.
 - One patient at a time can be played from a real phone over Telegram: a one-time QR code links one private chat to the open nurse app. Care replies still wait for the nurse; no chat is stored on the server.
-- Nurses read and write in any of 14 languages: the original stays on screen, a changed number is flagged, and fixed safety messages use their approved versions.
+- One daily check-in message to many patients at once, each in their own language. A patient with an urgent sign cannot be picked: they need a call.
+- Nurses read in any of 14 languages, and their own words are put into the patient's language before they press send: the original stays on screen, a changed number is flagged, and fixed safety messages use their approved versions.
 - Patients can be imported from a FHIR R4 server (public SMART Health IT sandbox, synthetic records).
 
 ## Capabilities and Constraints

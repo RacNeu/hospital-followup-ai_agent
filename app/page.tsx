@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Mark, Scene } from "@/components/Brand";
 import { BothSides } from "@/components/landing/BothSides";
-import { Hero, MotionToggle } from "@/components/landing/HeroPip";
+import { Hero } from "@/components/landing/HeroPip";
 
 export default function Landing() {
   return (
@@ -11,17 +11,16 @@ export default function Landing() {
       </a>
       <main id="main">
         <Hero>
-          <Scene className="absolute inset-0 size-full" />
+          <Scene className="absolute inset-x-0 -bottom-[6vw] size-full max-sm:w-[calc(100%+40px)]" />
           <div className="relative z-[1] mx-auto max-w-[1280px] px-[18px] sm:px-7">
-            <header className="flex items-center justify-between pt-5">
+            <header className="pt-5">
               <span className="flex items-center gap-2.5 text-xl font-extrabold tracking-[-0.01em]">
                 <Mark /> Homeward
               </span>
-              <MotionToggle />
             </header>
-            <div className="max-w-[560px] pb-[280px] pt-9 sm:pb-[300px] sm:pt-16">
-              <h1 className="text-[clamp(42px,5.4vw,72px)] font-extrabold leading-[1.02] tracking-[-0.035em]">Better care doesn’t stop at discharge.</h1>
-              <p className="mb-7 mt-5 max-w-[30em] text-pretty text-xl text-dim">Homeward helps hospital nurses spot heart-failure patients who are getting worse at home.</p>
+            <div className="max-w-[680px] pb-[218px] pt-8 sm:pt-11 lg:pb-12 lg:pt-[max(64px,6.2vw)]">
+              <h1 className="text-balance text-[clamp(38px,4.3vw,72px)] font-extrabold leading-[1.02] tracking-[-0.035em]">Better care doesn’t stop at discharge.</h1>
+              <p className="mb-6 mt-4 max-w-[28em] text-pretty text-xl text-dim">Homeward helps hospital nurses spot heart-failure patients who are getting worse at home.</p>
               <div className="relative z-[2] flex flex-wrap gap-3">
                 <Link href="/nurse" className="btn">For nurses</Link>
                 <Link href="/patient" className="btn btn-line">For patients</Link>

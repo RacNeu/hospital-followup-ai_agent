@@ -92,12 +92,14 @@ export function seedCare(now: number): Care {
     }
   }
   c = markMissed(c, patients.find((p) => p.id === "lito")!, now - 35 * 60_000);
+  const weekday = (inDays: number, hour: number) => at(inDays + ([1, 0, 0, 0, 0, 0, 2][new Date(at(inDays, 12)).getDay()]), hour);
   const half = (ms: number) => Math.ceil(ms / 1_800_000) * 1_800_000;
   const task = (patientId: string, kind: Task["kind"], title: string, due: number): Task => ({ id: uid(), patientId, kind, title, due });
   c.tasks = [
     task("walter", "call", "Call Walter", half(now + 80 * 60_000)),
     task("grace", "task", "Ask the pharmacy for a 30-day supply", new Date(now).getHours() < 16 ? half(now + 150 * 60_000) : at(1, 9.5)),
     ...WARD.map(({ patient, visit: [place, d, h] }) => task(patient.id, "visit", place, at(d, h))),
+    ...WARD.flatMap(({ patient, out }, n) => [task(patient.id, "visit", "Blood test", weekday(14 - out, 8.5 + n / 4)), task(patient.id, "visit", "30-day clinic check", weekday(30 - out, 9 + n / 2))]),
   ];
   // messages from before today have been read
   return { ...c, seen: Object.fromEntries(patients.map((p) => [p.id, c.chats[p.id].length])) };

@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Translated } from "@/components/Translated";
+import { Translated, translateText } from "@/components/Translated";
 import { because, clock, firstName, freeSlots, OUTCOMES, sameDay, finishCall, type Item, type Outcome, type Row } from "@/lib/care";
 import { LANGUAGE_NAMES } from "@/lib/seed";
 import { book, draftReply, reply, update } from "@/lib/store";
+import type { Lang } from "@/lib/translate";
 import type { Answers } from "@/lib/types";
 import { ago, dayName, field, stamp, Tag, useWard } from "./ui";
 
@@ -18,7 +19,7 @@ const said = (a: Answers): [string, boolean][] => [
   ...(a.dizziness ? [["Dizzy", true] as [string, boolean]] : []),
   ...a.missedMeds.map((m) => [`Missed ${m}`, true] as [string, boolean]),
 ];
-const VIA = { form: "Daily check-in", message: "Message by phone", chat: "Message outside check-in", camera: "Home camera", missed: "No reply" } as const;
+const VIA = { form: "Daily check-in", message: "Check-in by message", chat: "Message outside check-in", camera: "Home camera", missed: "No reply" } as const;
 
 /** What a patient reported, as short facts. */
 export function Facts({ item }: { item: Item }) {
@@ -84,7 +85,7 @@ function Words({ text, language, first }: { text: string; language: string; firs
   const { readIn } = useWard();
   return (
     <blockquote className="rounded-xl bg-bg px-4 py-3">
-      <p className="text-[15px] font-semibold">In {first}’s own words</p>
+      <p className="text-[15px] font-semibold">In {first}’s own words{language !== readIn && `, in ${LANGUAGE_NAMES[language] ?? language}`}</p>
       <p lang={language} className="mt-1 whitespace-pre-line">{text}</p>
       <Translated text={text} from={language} to={readIn} className="mt-2 border-t border-line pt-2" />
     </blockquote>
@@ -94,7 +95,11 @@ function Words({ text, language, first }: { text: string; language: string; firs
 function Reply({ item, language, first }: { item: Item; language: string; first: string }) {
   const { readIn, now } = useWard();
   const [text, setText] = useState(item.checkIn.draftReply);
+  const [made, setMade] = useState<{ from: string; out: string } | null>(null);
+  const [turning, setTurning] = useState<"busy" | "failed" | null>(null);
   const c = item.checkIn;
+  const other = language !== readIn ? (LANGUAGE_NAMES[language] ?? language) : null;
+  const own = !!text.trim() && text !== c.draftReply && text !== made?.out; // the nurse's own words, maybe not in the patient's language
   const slow = item.draft === "writing" && now - item.at > 90_000;
   const box = `reply-${item.key}`;
   if (c.risk.emergency) {
@@ -115,7 +120,7 @@ function Reply({ item, language, first }: { item: Item; language: string; first:
       }}
     >
       <label htmlFor={box} className="text-[15px] font-semibold">
-        Reply to {first}{c.draftReply && item.draft !== "writing" && <span className="font-normal text-dim">, drafted for you to check</span>}
+        Reply to {first}{other && ` in ${other}`}{c.draftReply && item.draft !== "writing" && <span className="font-normal text-dim">, drafted for you to check</span>}
       </label>
       {item.draft === "writing" && !slow && <p role="status" aria-busy="true" className="mt-1 text-[15px] text-dim">The AI is writing a draft. You can also write your own now.</p>}
       {(item.draft === "failed" || slow) && (
@@ -123,15 +128,39 @@ function Reply({ item, language, first }: { item: Item; language: string; first:
           No draft this time. Write your own, or <button type="button" onClick={() => draftReply(item.key)} className="font-semibold underline underline-offset-4">ask the AI again</button>.
         </p>
       )}
-      <textarea id={box} lang={language} value={text} onChange={(e) => setText(e.target.value)} rows={4} className={`${field} mt-1.5 block resize-y py-2.5 leading-normal`} />
+      <textarea id={box} lang={language} value={text} onChange={(e) => setText(e.target.value)} rows={4} readOnly={turning === "busy"} className={`${field} mt-1.5 block resize-y py-2.5 leading-normal`} />
       {text && text === c.draftReply && <Translated text={text} from={language} to={readIn} className="mt-2 rounded-xl bg-bg px-3.5 py-2.5 text-[15px]" />}
+      {made && text === made.out && <p className="mt-2 rounded-xl bg-bg px-3.5 py-2.5 text-[15px]">{made.from}<span className="mt-0.5 block text-sm text-dim">What you wrote. The {other} above is a machine translation.</span></p>}
+      {turning === "failed" && <p role="alert" className="mt-2 text-[15px] text-alert-ink">The translation did not work. Try again in a moment.</p>}
       {c.labelSources.length > 0 && (
         <p className="mt-2 text-[15px]">
           Based on the official label:{" "}
           {c.labelSources.map((s) => <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="link mr-2">{s.drug} (FDA)</a>)}
         </p>
       )}
-      <button type="submit" disabled={!text.trim()} className="btn btn-sm mt-3">Send reply</button>
+      <div className="mt-3 flex flex-wrap gap-2.5">
+        <button type="submit" disabled={!text.trim() || turning === "busy"} className="btn btn-sm">Send reply</button>
+        {other && own && (
+          <button
+            type="button"
+            disabled={turning === "busy"}
+            onClick={async () => {
+              setTurning("busy");
+              try {
+                const out = await translateText(text.trim(), language as Lang);
+                setMade({ from: text.trim(), out });
+                setText(out);
+                setTurning(null);
+              } catch {
+                setTurning("failed");
+              }
+            }}
+            className="btn btn-sm btn-line"
+          >
+            {turning === "busy" ? "Translating…" : `Translate my words to ${other}`}
+          </button>
+        )}
+      </div>
     </form>
   );
 }

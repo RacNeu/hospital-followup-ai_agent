@@ -122,9 +122,16 @@ export const RECEIVED: Record<string, string> = {
   tl: "Salamat, natanggap namin ang mensahe mo. Titingnan ito ng nars at sasagot siya dito. Kung lumalala ang pakiramdam mo, tumawag na sa 911.",
 };
 
+// The ready text for the daily check-in message a nurse sends to many patients at once.
+export const HELLO: Record<string, string> = {
+  en: "Hello, this is Ana, your nurse. How are you today?",
+  es: "Hola, le saluda Ana, su enfermera. ¿Cómo está hoy?",
+  tl: "Kumusta po, si Ana po ito, ang inyong nars. Kumusta po ang pakiramdam ninyo ngayon?",
+};
+
 /** The approved version of a fixed safety message in another language, if there is one. */
 export function fixedTranslation(text: string, to: string): string | undefined {
-  return [EMERGENCY, FALL_MESSAGE, CRISIS_MESSAGE, RECEIVED].find((m) => Object.values(m).includes(text))?.[to];
+  return [EMERGENCY, FALL_MESSAGE, CRISIS_MESSAGE, RECEIVED, HELLO].find((m) => Object.values(m).includes(text))?.[to];
 }
 
 /** First Telegram message. Always in English too: whoever plays the patient must understand that this is a demo. */

@@ -69,7 +69,7 @@ function Loaded({ care, now, children }: { care: NonNullable<ReturnType<typeof u
             <Link href="/" aria-label="Homeward start page" className="lg:hidden"><Mark /></Link>
             <Search key={path} />
             <label className="ml-auto flex items-center gap-2 text-[15px] max-md:hidden">
-              <span className="text-dim">Translate to</span>
+              <span className="text-dim">I read in</span>
               <TranslateTo value={readIn} onChange={setLang} />
             </label>
             <Bell rows={alerts} onOpen={setOpened} />
@@ -97,7 +97,7 @@ function Loaded({ care, now, children }: { care: NonNullable<ReturnType<typeof u
           <div className={path === "/nurse/monitoring" ? "" : "hidden"}><Monitoring /></div>
           <Suspense>{children}</Suspense>
           <label className="mt-10 flex items-center justify-between gap-3 px-1 md:hidden">
-            <span className="text-dim">Translate messages to</span>
+            <span className="text-dim">I read patients’ messages in</span>
             <TranslateTo value={readIn} onChange={setLang} />
           </label>
           <DemoTools light className="mt-4 md:mt-10 lg:hidden" />

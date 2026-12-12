@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useSyncExternalStore } from "react";
-import { addItem, addPatients, applyRead, bookCall, DAY, dayOf, firstName, formItem, isOpen, sendReply, uid, type Care, type Item } from "./care";
+import { addItem, addPatients, answersHello, applyRead, bookCall, DAY, dayOf, firstName, formItem, isOpen, sayHello, sendReply, uid, type Care, type Item } from "./care";
 import { companionAlert, detectCrisis, detectEmergency, type CompanionFlag } from "./companion";
 import type { CompanionResult } from "./companion-agent";
 import type { PatientLang } from "./pip/lines";
@@ -243,8 +243,10 @@ export function tellNurse(p: Patient, text: string) {
   arrive(p, { ...base, via: "chat", checkIn: { ...base.checkIn, nurseSummary: signs ? "Written outside the daily check-in. Read the words below and call now." : "" } });
 }
 export function writeToNurse(p: Patient, text: string) {
+  const checkIn = answersHello(load(), p.id, clockNow());
   update((c, now) => ({ ...c, chats: { ...c.chats, [p.id]: [...c.chats[p.id], { from: "patient", text, at: now, day: dayOf(p, now) }] } }));
-  tellNurse(p, text);
+  if (checkIn) arrive(p, { ...formItem(load(), p, { ...EMPTY_ANSWERS, ...detectEmergency(text) }, text, clockNow()), via: "message" });
+  else tellNurse(p, text);
 }
 
 export type PipReply = { reply: string; flag: CompanionFlag | "emergency"; toNurse: boolean };
@@ -281,6 +283,14 @@ export async function talkToPip(p: Patient, text: string, voice?: boolean): Prom
 
 /* ---------- what nurses do ---------- */
 export const reply = (id: string, key: string, text: string) => changeAndDeliver(id, (c, now) => sendReply(c, key, text, now));
+/** The daily check-in message, each patient in their own language. Returns who got it. */
+export function greet(to: { id: string; text: string }[]): string[] {
+  return to.filter(({ id, text }) => {
+    const before = load().chats[id].length;
+    changeAndDeliver(id, (c, now) => sayHello(c, id, text, now));
+    return load().chats[id].length > before;
+  }).map(({ id }) => id);
+}
 export const book = (id: string, due: number) => changeAndDeliver(id, (c, now) => bookCall(c, id, due, now));
 export function cameraFall(p: Patient) {
   const text = FALL_MESSAGE[p.language] ?? FALL_MESSAGE.en;
