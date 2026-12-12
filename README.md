@@ -24,7 +24,7 @@ The warning signs often show up at home first: a kilo or two of fluid, a pillow 
 4. Edit her reply if you like, then press **Approve and send**.
 5. Press **Play a patient** and write back as John. Try "I have chest pain" to see the emergency path.
 
-Pause a few seconds between days. The demo runs on Gemini's free plan, which allows 15 requests a minute for all visitors together. If a check-in fails, press **Retry**.
+The demo runs on Gemini's free plan, which limits requests per minute for all visitors together. When the main model is busy, a backup model answers. If both are busy, wait a few seconds and press **Retry**.
 
 ## What the nurse gets
 
@@ -69,7 +69,8 @@ The agent reads the message, looks up the FDA label when the patient asks about 
 
 | Part | Used for |
 | --- | --- |
-| Gemini (`gemini-3.5-flash-lite`) through AI SDK 7 | Reading replies, drafting, translation, voice to text |
+| Gemini `gemini-3.5-flash-lite` through AI SDK 7, with `gemini-3.1-flash-lite` as backup | Reading replies, drafting, translation |
+| Gemini `gemini-transcribe-1`, with `gemini-3.5-transcribe` as backup | Voice to text |
 | openFDA drug labels | Medicine questions, with the source linked on the card |
 | FHIR R4, SMART Health IT sandbox | Importing made-up heart-failure patients |
 | MediaPipe Pose | Fall detection in the browser |
@@ -102,7 +103,7 @@ Then start it and open http://localhost:3000:
 npm run dev
 ```
 
-`npm test` runs the 59 tests. They cover the risk rules, emergency and crisis handling, fall detection, translation checks, queue order, FDA and FHIR parsing, and Telegram linking. They need no API key.
+`npm test` runs the 81 tests. They cover the risk rules, emergency and crisis handling, fall detection, the backup model, translation checks, queue order, FDA and FHIR parsing, and Telegram linking. They need no API key.
 
 ## Limits
 
@@ -110,4 +111,4 @@ npm run dev
 - The rules only see what Gemini pulls out of a message. If it misses a symptom, the rules cannot flag it, so the patient's own words are always on the card.
 - It has no login and no stored records. A hospital would need both, plus a privacy review, before real use.
 - Telegram works only while the demo page is open, and for one patient at a time.
-- Fall detection has not been tested with real falls.
+- Fall detection was tuned on simulated movement and tested with a drawn figure on a fake webcam, not on recorded real falls. It watches one person, and works best with the camera 2 to 3 metres away.

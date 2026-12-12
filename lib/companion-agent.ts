@@ -2,6 +2,7 @@ import { google } from "@ai-sdk/google";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { detectCrisis, type CompanionFlag } from "./companion";
+import { withBackup } from "./model";
 import { CRISIS_MESSAGE, LANGUAGE_NAMES } from "./seed";
 import type { ChatMsg, Patient } from "./types";
 
@@ -36,15 +37,20 @@ export async function runCompanion(patient: Patient, history: ChatMsg[], text: s
   if (detectCrisis(text)) {
     return { reply: crisisReply, flag: "crisis", noteForNurse: `Patient wrote: "${text.slice(0, 200)}"`, nurseMessage: null };
   }
-  const { output } = await generateText({
-    model: google(process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite"),
-    providerOptions: { google: { thinkingConfig: { thinkingLevel: "low" } } },
-    system: system(patient),
-    messages: [
-      ...history.slice(-16).map((m) => ({ role: m.from === "patient" ? ("user" as const) : ("assistant" as const), content: m.text })),
-      { role: "user" as const, content: text },
-    ],
-    output: Output.object({ schema: Schema }),
+  const output = await withBackup(async (model, abortSignal) => {
+    const result = await generateText({
+      model: google(model),
+      maxRetries: 0,
+      abortSignal,
+      providerOptions: { google: { thinkingConfig: { thinkingLevel: "low" } } },
+      system: system(patient),
+      messages: [
+        ...history.slice(-16).map((m) => ({ role: m.from === "patient" ? ("user" as const) : ("assistant" as const), content: m.text })),
+        { role: "user" as const, content: text },
+      ],
+      output: Output.object({ schema: Schema }),
+    });
+    return result.output;
   });
   // a crisis flagged by the model also gets the fixed text, never the model's own wording
   return output.flag === "crisis" ? { ...output, reply: crisisReply } : output;

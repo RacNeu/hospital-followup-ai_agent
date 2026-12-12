@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { FallDetector, type FallState } from "@/lib/fall";
+import { FallDetector, type FallState, type Point } from "@/lib/fall";
 
 const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm";
 const MODEL =
@@ -12,9 +12,12 @@ const STATUS: Record<Shown, string> = {
   loading: "Starting camera and body tracking…",
   none: "Watching. No one in view.",
   ok: "Watching. All normal.",
-  down: "Person on the floor. Waiting a few seconds before alerting…",
+  down: "Sudden drop seen. Alerting in 3 seconds unless they get up…",
   fall: "Possible fall. Care team alerted.",
 };
+
+/** Can the camera judge a fall at all? Shoulders, hips and knees must be in the picture. */
+const wellFramed = (pts: Point[]) => [11, 12, 23, 24, 25, 26].every((i) => (pts[i].visibility ?? 1) > 0.5 && pts[i].y > 0 && pts[i].y < 1);
 
 export type Shown = FallState | "loading" | "off" | "lost";
 const clock = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -39,6 +42,7 @@ export function FallWatch({
   const [alertAt, setAlertAt] = useState<string | null>(null);
   const [full, setFull] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [tooClose, setTooClose] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -126,8 +130,9 @@ export function FallWatch({
       if (mine !== run.current) return landmarker.close();
       const ctx = c.getContext("2d")!;
       const draw = new DrawingUtils(ctx);
-      const detector = new FallDetector({ holdMs: 3000 });
+      const detector = new FallDetector({ holdMs: 3000, aspect: v.videoWidth / v.videoHeight });
       let raf = 0;
+      let framedAt = performance.now(); // last time the body was in view well enough
       let last = "";
       const loop = () => {
         // unplugged, or taken by another app: never keep saying "Watching" over a dead picture
@@ -146,6 +151,8 @@ export function FallWatch({
             draw.drawConnectors(pts, PoseLandmarker.POSE_CONNECTIONS, { color: "#e9ece8", lineWidth: 5 });
             draw.drawLandmarks(pts, { color: "#e9ece8", fillColor: "#0b0d0e", radius: 5 });
           }
+          if (!pts || wellFramed(pts)) framedAt = now;
+          setTooClose(now - framedAt > 2000);
           const s = detector.update(now, pts);
           if (s === "fall") raise();
           // keep "fall" on screen until the person is upright again
@@ -199,7 +206,9 @@ export function FallWatch({
               >
                 Start the camera
               </button>
-              {!consent && <p className="text-chalk-dim">Tick the box to turn the camera on.</p>}
+              <p className="max-w-[52ch] text-chalk-dim">
+                {consent ? "Place the camera about 2 to 3 metres away, so it sees the whole body and some floor." : "Tick the box to turn the camera on."}
+              </p>
               {error && (
                 <p role="alert" className="max-w-[60ch] font-bold text-mred">
                   {error}
@@ -215,7 +224,13 @@ export function FallWatch({
               {fallen ? `Possible fall. Call ${first} now.` : STATUS[state]}
             </p>
             <p className={`mt-0.5 ${fallen ? "" : "text-chalk-dim"}`}>
-              {fallen ? `Care team alerted at ${alertAt}.` : running ? `${patientName}, home camera` : "Nothing is being recorded."}
+              {fallen
+                ? `Care team alerted at ${alertAt}.`
+                : running && tooClose && state === "ok"
+                  ? "Too close to judge a fall. Step back until your head and knees are in the picture."
+                  : running
+                    ? `${patientName}, home camera`
+                    : "Nothing is being recorded."}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

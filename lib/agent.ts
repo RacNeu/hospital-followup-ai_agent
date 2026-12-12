@@ -3,6 +3,7 @@ import { generateText, isStepCount, Output, tool } from "ai";
 import { z } from "zod";
 import { lookupLabel } from "./fda";
 import { finalizeCheckIn } from "./finalize";
+import { withBackup } from "./model";
 import { LANGUAGE_NAMES } from "./seed";
 import type { ChatMsg, CheckIn, Patient } from "./types";
 
@@ -14,7 +15,7 @@ const AnswersSchema = z.object({
   chestPain: z.boolean().nullable(),
   fainted: z.boolean().nullable(),
   dizziness: z.boolean().nullable(),
-  missedMeds: z.array(z.string()).describe("Names of medicines the patient says they missed"),
+  missedMeds: z.array(z.string()).describe("Medicines the patient says they missed since the last check-in, yesterday included. Use the names from the Medicines list: their water pill is the one marked so"),
   medQuestion: z.string().nullable().describe("Any question about medicines, in English"),
   otherConcerns: z.string().nullable().describe("Anything else worrying the patient, in English"),
 });
@@ -30,7 +31,7 @@ function systemPrompt(p: Patient): string {
   return `You are a post-discharge follow-up assistant for a hospital heart-failure team. A nurse reviews everything you write before the patient sees it.
 
 Patient: ${p.name}, ${p.age}. ${p.diagnosis}. Discharged ${p.dischargeDate}. Discharge weight ${p.baselineWeightKg} kg.
-Medicines: ${p.meds.map((m) => `${m.name} ${m.dose} ${m.schedule}`).join("; ")}.
+Medicines: ${p.meds.map((m) => `${m.name} ${m.dose} ${m.schedule}${m.isDiuretic ? " (their water pill)" : ""}`).join("; ")}.
 Patient's language: ${lang}.
 
 Tasks:
@@ -47,33 +48,39 @@ export async function runCheckIn(
   history: ChatMsg[],
   prevWeightKg: number | null,
 ): Promise<CheckIn> {
-  const labelSources: CheckIn["labelSources"] = [];
-  const { output } = await generateText({
-    model: google(process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite"),
-    system: systemPrompt(patient),
-    messages: [
-      // shortcut: last 12 messages only, enough context for a demo conversation
-      ...history.slice(-12).map((m) => ({
-        role: m.from === "patient" ? ("user" as const) : ("assistant" as const),
-        content: `[day ${m.day}, ${m.from}] ${m.text}`,
-      })),
-      { role: "user" as const, content: `[day ${day}, patient] ${patientText}` },
-    ],
-    tools: {
-      lookupDrugLabel: tool({
-        description: "Look up the official FDA drug label (interactions and warnings) for a medicine by generic or brand name.",
-        inputSchema: z.object({ drug: z.string() }),
-        execute: async ({ drug }) => {
-          const label = await lookupLabel(drug);
-          if (label) labelSources.push({ drug: label.drug, url: label.url });
-          return label ?? { notFound: true, note: "No FDA label found. Tell the patient the nurse will check." };
-        },
-      }),
-    },
-    stopWhen: isStepCount(4),
-    // extraction + a short reply needs little reasoning; risk is decided by rules, not the model
-    providerOptions: { google: { thinkingConfig: { thinkingLevel: "low" } } },
-    output: Output.object({ schema: OutputSchema }),
+  let labelSources: CheckIn["labelSources"] = [];
+  const output = await withBackup(async (model, abortSignal) => {
+    labelSources = []; // a failed try must not leave its sources behind
+    const result = await generateText({
+      model: google(model),
+      maxRetries: 0,
+      abortSignal,
+      system: systemPrompt(patient),
+      messages: [
+        // shortcut: last 12 messages only, enough context for a demo conversation
+        ...history.slice(-12).map((m) => ({
+          role: m.from === "patient" ? ("user" as const) : ("assistant" as const),
+          content: `[day ${m.day}, ${m.from}] ${m.text}`,
+        })),
+        { role: "user" as const, content: `[day ${day}, patient] ${patientText}` },
+      ],
+      tools: {
+        lookupDrugLabel: tool({
+          description: "Look up the official FDA drug label (interactions and warnings) for a medicine by generic or brand name.",
+          inputSchema: z.object({ drug: z.string() }),
+          execute: async ({ drug }) => {
+            const label = await lookupLabel(drug);
+            if (label && !labelSources.some((s) => s.url === label.url)) labelSources.push({ drug: label.drug, url: label.url });
+            return label ?? { notFound: true, note: "No FDA label found. Tell the patient the nurse will check." };
+          },
+        }),
+      },
+      stopWhen: isStepCount(4),
+      // extraction + a short reply needs little reasoning; risk is decided by rules, not the model
+      providerOptions: { google: { thinkingConfig: { thinkingLevel: "low" } } },
+      output: Output.object({ schema: OutputSchema }),
+    });
+    return result.output;
   });
   return finalizeCheckIn(patient, day, output, prevWeightKg, labelSources);
 }
