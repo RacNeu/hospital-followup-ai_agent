@@ -25,3 +25,8 @@ test("on track offers only each patient's newest check-in, so a stale 'doing wel
   const g = groupQueue(items);
   expect(g.onTrack.map((x) => `${x.patientId}${x.day}`)).toEqual(["j3"]);
 });
+
+test("an emergency comes before every other open red, even a newer one", () => {
+  const fall = { ...c("fall", "red", "escalated", 3), risk: { level: "red" as const, emergency: true, reasons: [] } };
+  expect(sortQueue([c("a", "red", "pending", 4), fall]).map((x) => x.patientId)).toEqual(["fall", "a"]);
+});

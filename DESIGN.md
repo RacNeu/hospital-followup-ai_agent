@@ -189,7 +189,7 @@ The patient's side is the deliberate opposite. Inside the board world, the patie
 - Handwritten Kalam only for numbers and marks; Atkinson Hyperlegible for every sentence.
 - Motion is drawn, never slid: marker strokes draw on, the redrawn day inks in, grid columns snap.
 - At rest by decision: no idle motion on a clinical board.
-- One frame on every page: 1360px wide, 20px gutters, 32px from md up.
+- One frame on reading pages: 1360px wide (the /demo workstation is 1800px), 20px gutters, 32px from md up.
 
 ## Colors
 
@@ -254,16 +254,16 @@ A black-glass board with chalk marks and two marker colours that only appear whe
 
 ## Layout
 
-**One frame on every page.** Every page (landing, demo, 404) sits in a 1360px max-width column with 20px side gutters, 32px from md (768px) up. On the landing's first section the board bleeds to the frame edge on phones (the header strip keeps its 20px gutter) and gets its 32px frame from md.
+**One frame on reading pages, a wider one for the workstation.** The landing and 404 sit in a 1360px max-width column with 20px side gutters, 32px from md (768px) up. On the landing's first section the board bleeds to the frame edge on phones (the header strip keeps its 20px gutter) and gets its 32px frame from md.
 
 **The board grid.** A 13rem legend column plus a seven-day track. Days up to the chosen day get 1.5fr each and later days 0.55fr, so the week compresses toward today; when the chosen day changes, the columns snap to the new split with no transition. Rows are separated by tape hairlines; the current day's column is the lifted panel. On phones the legend stacks above each row and only yesterday and today are shown, two columns wide, with the rail as seven equal buttons.
 
 **Landing rhythm.** The first viewport is the board: headline and lede top-left, the demo plate top-right on the same baseline, board directly below. Sections below are spaced 112px apart, 160px from md, and use asymmetric splits (7:4, 4:7, 5:6) rather than centred columns. Lists are ruled with tape: steps as a five-up ruled row, rules as a ruled table.
 
-**Demo layout.** A 380px patient column beside a fluid nurse queue from lg (1024px); below lg the queue comes first and the phone follows. Queue sections stack 32px apart; cards 12px apart.
+**Demo layout.** An 1800px max-width workstation with a sticky header: logo, two views (Nurse queue, Monitoring) and the "Translate to" picker. Both views stay mounted so the camera keeps watching while the nurse works the queue, and its state shows in the tab. The queue view puts a patient phone beside a fluid queue from lg (1024px); below lg the queue comes first. Cards split in two from 48rem of their own width: what was said on the left, what to send on the right. The monitoring view gives the camera the full height left on screen beside a 300px column, with a full-screen button; its status bar is red for a fall and amber when the camera is lost.
 
 ### Named Rules
-**The One Frame Rule.** Every page uses the 1360px frame with 20px / 32px gutters. Nothing breaks out of it except the board's mobile bleed.
+**The One Frame Rule.** The landing and 404 use the 1360px frame with 20px / 32px gutters; only /demo uses 1800px, because it is a work screen. Nothing else breaks out except the board's mobile bleed.
 
 ## Elevation & Depth
 
@@ -348,7 +348,7 @@ A plain header row inside the frame: the wordmark with a drawn heartbeat line on
 - **Do** keep mgreen to queue state marks, the on-track label and the on-track button.
 - **Do** rule structure with tape hairlines and lift the current item with the panel tone, not a shadow.
 - **Do** write numbers and marks in Kalam and every sentence in Atkinson Hyperlegible Next; put codes in the mono.
-- **Do** set every page in the 1360px frame with 20px / 32px gutters.
+- **Do** set every reading page in the 1360px frame, and /demo in 1800px, with 20px / 32px gutters.
 - **Do** animate only by drawing strokes (`.mark`) and inking in the redrawn day (`.ink`), on `cubic-bezier(0.16, 1, 0.3, 1)`, and turn both off under reduced motion.
 - **Do** keep the patient phone inside a `.paper` scope: white, 17px type, care blue, its own focus ring.
 

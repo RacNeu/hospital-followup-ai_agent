@@ -3,12 +3,13 @@ import type { CheckIn } from "./types";
 const LEVEL = { red: 0, amber: 1, green: 2 } as const;
 const self = (x: unknown) => x as CheckIn;
 
-/** Nurse queue order: unresolved first (approved last), then red > amber > green, then newest day. */
+/** Nurse queue order: unresolved first (approved last), then emergencies, then red > amber > green, then newest day. */
 export function sortQueue<T>(items: T[], get: (t: T) => CheckIn = self): T[] {
   return [...items].sort((x, y) => {
     const a = get(x), b = get(y);
     return (
       Number(a.status === "approved") - Number(b.status === "approved") ||
+      Number(b.risk.emergency) - Number(a.risk.emergency) ||
       LEVEL[a.risk.level] - LEVEL[b.risk.level] ||
       b.day - a.day
     );

@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { LANGS, type Lang } from "@/lib/translate";
 import type { ChatMsg, Patient } from "@/lib/types";
+import { Translated } from "./Translated";
 
 const WHO: Record<ChatMsg["from"], string> = {
   agent: "Homeward",
@@ -16,6 +18,7 @@ export function PhonePanel({
   messages,
   intro,
   busy,
+  readIn,
   onSend,
 }: {
   patient: Patient;
@@ -24,9 +27,23 @@ export function PhonePanel({
   messages: ChatMsg[];
   intro?: string;
   busy: boolean;
+  readIn: Lang;
   onSend: (text: string, voice?: boolean) => void;
 }) {
   const [text, setText] = useState("");
+  const [showTranslation, setShowTranslation] = useState(false);
+  const foreign = patient.language !== readIn;
+  const translated = (t: string, light = false) =>
+    showTranslation && foreign ? (
+      <Translated
+        text={t}
+        from={patient.language}
+        to={readIn}
+        className={`mt-2 border-t pt-2 text-[15px] ${light ? "border-white/30" : "border-ink/15"}`}
+        noteClass={light ? "text-white" : "text-muted"}
+        warnClass={light ? "text-white" : "text-red"}
+      />
+    ) : null;
   const [rec, setRec] = useState<"idle" | "recording" | "transcribing">("idle");
   const [secs, setSecs] = useState(0);
   const [voiceError, setVoiceError] = useState<string | null>(null);
@@ -78,9 +95,21 @@ export function PhonePanel({
   }, [messages.length]);
 
   return (
-    <div className="paper mx-auto flex h-[640px] w-full max-w-[360px] flex-col rounded-[2.5rem] border-[10px] border-panel-2 bg-white text-ink shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)]">
+    <div className="paper mx-auto flex h-[min(760px,calc(100svh-14.5rem))] min-h-[500px] w-full max-w-[360px] flex-col rounded-[2.5rem] border-[10px] border-panel-2 bg-white text-ink shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)]">
       <div className="border-b border-line px-5 pt-5 pb-3">
-        <p className="text-lg font-bold">{patient.name}</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-lg font-bold">{patient.name}</p>
+          {foreign && (
+            <button
+              type="button"
+              aria-pressed={showTranslation}
+              onClick={() => setShowTranslation((v) => !v)}
+              className="-mr-1 rounded-full px-2 py-1 text-sm font-bold text-care underline-offset-2 hover:underline"
+            >
+              {showTranslation ? "Original only" : `Show ${LANGS[readIn]}`}
+            </button>
+          )}
+        </div>
         <div className="mt-2 grid grid-cols-2 rounded-full bg-linen p-1 text-sm font-bold" role="tablist" aria-label="Conversation">
           {(["care", "companion"] as const).map((m) => (
             <button
@@ -96,11 +125,12 @@ export function PhonePanel({
         </div>
       </div>
 
-      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
+      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" tabIndex={0} role="log" aria-label="Messages" aria-live="polite">
         {intro && (
           <div className="mr-8 rounded-2xl rounded-bl-sm bg-linen px-4 py-2.5 text-[17px] leading-snug">
             <p className="mb-0.5 text-xs font-bold text-muted">Companion · AI</p>
             {intro}
+            {translated(intro)}
           </div>
         )}
         {messages.length === 0 && !intro && (
@@ -108,14 +138,15 @@ export function PhonePanel({
         )}
         {messages.map((m, i) =>
           m.from === "patient" ? (
-            <p key={i} className="ml-10 rounded-2xl rounded-br-sm bg-care px-4 py-2.5 text-[17px] leading-snug text-white">
+            <div key={i} className="ml-10 rounded-2xl rounded-br-sm bg-care px-4 py-2.5 text-[17px] leading-snug text-white">
               {m.voice && (
                 <span className="mb-0.5 flex items-center gap-1 text-xs font-bold text-white/80">
                   <MicIcon className="size-3.5" /> Voice message
                 </span>
               )}
               {m.text}
-            </p>
+              {translated(m.text, true)}
+            </div>
           ) : (
             <div
               key={i}
@@ -123,10 +154,11 @@ export function PhonePanel({
                 m.from === "system" ? "bg-red text-white" : "bg-linen"
               }`}
             >
-              <p className={`mb-0.5 text-xs font-bold ${m.from === "system" ? "text-white/85" : "text-muted"}`}>
+              <p className={`mb-0.5 text-xs font-bold ${m.from === "system" ? "text-white" : "text-muted"}`}>
                 {mode === "companion" && m.from === "agent" ? "Companion · AI" : `${WHO[m.from]} · day ${m.day}`}
               </p>
               {m.text}
+              {translated(m.text, m.from === "system")}
             </div>
           ),
         )}

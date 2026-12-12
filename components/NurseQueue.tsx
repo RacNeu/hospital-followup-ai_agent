@@ -1,11 +1,13 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { groupQueue } from "@/lib/queue";
 import { weightSeries, type WeightPoint } from "@/lib/trend";
 import { WeightTrend } from "./WeightTrend";
 import { StateMark } from "./StateMark";
 import { LANGUAGE_NAMES } from "@/lib/seed";
+import { isLang, LANGS, numbersKept, type Lang } from "@/lib/translate";
 import type { CheckIn, Patient } from "@/lib/types";
+import { Translated, translateText } from "./Translated";
 
 type Item = { key: string; checkIn: CheckIn };
 
@@ -17,12 +19,16 @@ export function NurseQueue({
   items,
   patients,
   reading,
+  readIn,
+  onStart,
   onApprove,
   onEscalate,
 }: {
   items: Item[];
   patients: Patient[];
   reading: Patient[]; // patients whose reply the agent is reading right now
+  readIn: Lang; // the language the nurse reads in
+  onStart: () => void;
   onApprove: (key: string, reply: string) => void;
   onEscalate: (key: string) => void;
 }) {
@@ -34,9 +40,26 @@ export function NurseQueue({
 
   if (items.length === 0 && reading.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed border-tape p-8 text-chalk-dim">
-        Check-ins land here once patients reply. Start the day 1 check-ins to begin.
-      </p>
+      <div className="rounded-lg border border-tape bg-panel p-5 sm:p-8">
+        <h3 className="text-2xl font-bold tracking-tight">{patients.length} patients went home today</h3>
+        <ul className="mt-5 divide-y divide-tape border-y border-tape">
+          {patients.map((p) => (
+            <li key={p.id} className="flex flex-wrap items-baseline gap-x-6 gap-y-1 py-3">
+              <b className="min-w-40 text-lg">{p.name}</b>
+              <span className="min-w-32 text-chalk-dim">
+                {p.age}, {LANGUAGE_NAMES[p.language] ?? p.language}
+              </span>
+              <span>
+                <span className="font-marker text-xl">{p.baselineWeightKg.toFixed(1)}</span> kg at discharge
+              </span>
+            </li>
+          ))}
+        </ul>
+        <button onClick={onStart} className={`${BTN} mt-6 bg-chalk px-5 py-3 text-glass hover:bg-white`}>
+          Start day 1 check-ins
+        </button>
+        <p className="mt-3 max-w-[60ch] text-chalk-dim">Each patient gets the daily questions in their own language. Their answers land here, most urgent first.</p>
+      </div>
     );
   }
 
@@ -56,7 +79,7 @@ export function NurseQueue({
             </li>
           ))}
           {needs.map(({ key, checkIn }) => (
-            <Card key={key} id={key} c={checkIn} patient={find(checkIn)} trend={trend(checkIn)} onApprove={onApprove} onEscalate={onEscalate} />
+            <Card key={key} id={key} c={checkIn} patient={find(checkIn)} trend={trend(checkIn)} readIn={readIn} onApprove={onApprove} onEscalate={onEscalate} />
           ))}
           {needs.length === 0 && reading.length === 0 && (
             <li className="rounded-lg border border-tape p-4 text-chalk-dim">No one needs a call right now.</li>
@@ -79,7 +102,7 @@ export function NurseQueue({
           </div>
           <ul className="divide-y divide-tape overflow-hidden rounded-lg border border-tape bg-panel">
             {onTrack.map(({ key, checkIn }) => (
-              <Row key={key} id={key} c={checkIn} patient={find(checkIn)} trend={trend(checkIn)} onApprove={onApprove} onEscalate={onEscalate} />
+              <Row key={key} id={key} c={checkIn} patient={find(checkIn)} trend={trend(checkIn)} readIn={readIn} onApprove={onApprove} onEscalate={onEscalate} />
             ))}
           </ul>
         </section>
@@ -117,11 +140,12 @@ type CardProps = {
   onApprove: (key: string, reply: string) => void;
   onEscalate: (key: string) => void;
   trend: WeightPoint[];
+  readIn: Lang;
 };
 
-function Row({ id, c, patient, trend, onApprove, onEscalate }: CardProps) {
+function Row({ id, c, patient, trend, readIn, onApprove, onEscalate }: CardProps) {
   const [open, setOpen] = useState(false);
-  if (open) return <Card id={id} c={c} patient={patient} trend={trend} onApprove={onApprove} onEscalate={onEscalate} flat />;
+  if (open) return <Card id={id} c={c} patient={patient} trend={trend} readIn={readIn} onApprove={onApprove} onEscalate={onEscalate} flat />;
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
       <StateMark state="green" className="size-4 text-mgreen" />
@@ -143,13 +167,40 @@ function Row({ id, c, patient, trend, onApprove, onEscalate }: CardProps) {
   );
 }
 
-function Card({ id, c, patient, trend, onApprove, onEscalate, flat = false }: CardProps & { flat?: boolean }) {
+function Card({ id, c, patient, trend, readIn, onApprove, onEscalate, flat = false }: CardProps & { flat?: boolean }) {
   const [reply, setReply] = useState(c.draftReply);
   const lang = LANGUAGE_NAMES[patient.language] ?? patient.language;
+  const first = patient.name.split(" ")[0];
+  const foreign = patient.language !== readIn;
+  const [converting, setConverting] = useState(false);
+  const [convertError, setConvertError] = useState<string | null>(null);
+
+  // translate an edited reply only once typing pauses
+  const [settledText, setSettledText] = useState(c.draftReply);
+  useEffect(() => {
+    const t = setTimeout(() => setSettledText(reply), 900);
+    return () => clearTimeout(t);
+  }, [reply]);
+  const settled = settledText === reply;
+
+  async function convert() {
+    if (!isLang(patient.language)) return;
+    setConverting(true);
+    setConvertError(null);
+    try {
+      const out = await translateText(reply, patient.language);
+      setReply(out);
+      if (!numbersKept(reply, out)) setConvertError("A number changed in translation. Check the reply before you send it.");
+    } catch {
+      setConvertError(`Could not translate to ${lang}. Your text is unchanged; try again.`);
+    } finally {
+      setConverting(false);
+    }
+  }
 
   return (
     <li
-      className={`overflow-hidden bg-panel ${flat ? "" : `rounded-lg border ${c.risk.level === "red" ? "border-mred/70" : "border-tape"}`}`}
+      className={`@container overflow-hidden bg-panel ${flat ? "" : `rounded-lg border ${c.risk.level === "red" ? "border-mred/70" : "border-tape"}`}`}
     >
       <div className="min-w-0 p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -165,61 +216,100 @@ function Card({ id, c, patient, trend, onApprove, onEscalate, flat = false }: Ca
           </p>
         </div>
 
-        <p className="mt-1.5 max-w-[70ch] text-pretty">{c.nurseSummary}</p>
-        {c.risk.reasons.length > 0 && (
-          <ul className="mt-2 flex flex-wrap gap-1.5">
-            {c.risk.reasons.map((r) => (
-              <li key={r} className={`rounded-md border border-current px-2 py-0.5 text-sm tabular-nums ${TEXT[c.risk.level]}`}>
-                {r}
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="mt-2.5">
-          <WeightTrend points={trend} baseline={patient.baselineWeightKg} />
-        </div>
-        {c.labelSources.length > 0 && (
-          <p className="mt-2 text-sm text-chalk-dim">
-            Answer based on the official FDA label for{" "}
-            {c.labelSources.map((s, i) => (
-              <a key={s.url + i} href={s.url} target="_blank" rel="noreferrer" className="mr-2 text-chalk underline underline-offset-2">
-                {s.drug}
-              </a>
-            ))}
-          </p>
-        )}
+        {/* evidence beside the action once the card is wide enough */}
+        <div className="mt-3 grid gap-x-8 gap-y-4 @3xl:grid-cols-2">
+          <div className="space-y-3">
+            <div>
+              <p className="max-w-[70ch] text-pretty">{c.nurseSummary}</p>
+              <Translated text={c.nurseSummary} from="en" to={readIn} className="mt-1.5 max-w-[70ch]" />
+            </div>
+            {c.risk.reasons.length > 0 && (
+              <ul className="flex flex-wrap gap-1.5">
+                {c.risk.reasons.map((r) => (
+                  <li key={r} className={`rounded-md border border-current px-2 py-0.5 text-sm tabular-nums ${TEXT[c.risk.level]}`}>
+                    {r}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <WeightTrend points={trend} baseline={patient.baselineWeightKg} />
+            {c.patientText && (
+              <div>
+                <h4 className="text-sm font-bold text-chalk-dim">What {first} said</h4>
+                <p lang={patient.language} className="mt-1 max-w-[70ch] text-pretty">
+                  {c.patientText}
+                </p>
+                <Translated text={c.patientText} from={patient.language} to={readIn} className="mt-2 max-w-[70ch] border-t border-tape pt-2" />
+              </div>
+            )}
+          </div>
 
-        {c.risk.emergency ? (
-          <p className="mt-3 rounded-md border border-mred/40 bg-mred/10 p-2.5 text-sm">
-            Shown to the patient immediately (fixed text): <span className="italic">{c.draftReply}</span>
-            <button onClick={() => onApprove(id, "")} className={`${BTN} mt-2 block border border-tape bg-panel-2 text-sm text-chalk hover:bg-tape`}>
-              Mark as handled
-            </button>
-          </p>
-        ) : (
-          <div className="mt-3">
-            <label htmlFor={`r-${id}`} className="text-sm font-bold text-chalk-dim">
-              Reply in {lang}. Edit before sending.
-            </label>
-            <textarea
-              id={`r-${id}`}
-              value={reply}
-              onChange={(e) => setReply(e.target.value)}
-              rows={3}
-              className="mt-1 min-h-20 w-full rounded-md border border-tape bg-glass p-2.5 text-[16px] leading-snug text-chalk caret-mamber [field-sizing:content] focus:border-chalk-dim"
-            />
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button onClick={() => onApprove(id, reply)} disabled={!reply.trim()} className={`${BTN} bg-chalk text-glass hover:bg-white`}>
-                Approve and send
+          {c.risk.emergency ? (
+            <div className="self-start rounded-md border border-mred/40 bg-mred/10 p-3">
+              <h4 className="text-sm font-bold">Already shown to {first} (fixed text)</h4>
+              <p lang={patient.language} className="mt-1">
+                {c.draftReply}
+              </p>
+              <Translated text={c.draftReply} from={patient.language} to={readIn} className="mt-2 border-t border-mred/30 pt-2" noteClass="text-chalk" />
+              <button onClick={() => onApprove(id, "")} className={`${BTN} mt-3 border border-tape bg-panel-2 hover:bg-tape`}>
+                Mark as handled
               </button>
-              {c.status !== "escalated" && (
-                <button onClick={() => onEscalate(id)} className={`${BTN} border ${c.risk.level === "red" ? "border-mred text-mred hover:bg-mred/10" : "border-tape hover:bg-panel-2"}`}>
-                  Book a call today
+            </div>
+          ) : (
+            <div>
+              <label htmlFor={`r-${id}`} className="text-sm font-bold text-chalk-dim">
+                Reply in {lang}. Edit before sending.
+              </label>
+              <textarea
+                id={`r-${id}`}
+                lang={patient.language}
+                value={reply}
+                onChange={(e) => setReply(e.target.value)}
+                rows={3}
+                className="mt-1 min-h-20 w-full rounded-md border border-tape bg-glass p-2.5 text-[16px] leading-snug text-chalk caret-mamber [field-sizing:content] focus:border-chalk-dim"
+              />
+              {foreign &&
+                (settled ? (
+                  <Translated text={reply} from={patient.language} to={readIn} className="mt-2 max-w-[70ch]" />
+                ) : (
+                  <p className="mt-2 text-sm text-chalk-dim">Waiting for you to finish typing…</p>
+                ))}
+              {c.labelSources.length > 0 && (
+                <p className="mt-2 text-sm text-chalk-dim">
+                  Answer based on the official FDA label for{" "}
+                  {c.labelSources.map((s, i) => (
+                    <a key={s.url + i} href={s.url} target="_blank" rel="noreferrer" className="mr-2 text-chalk underline underline-offset-2">
+                      {s.drug}
+                    </a>
+                  ))}
+                </p>
+              )}
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button onClick={() => onApprove(id, reply)} disabled={!reply.trim() || converting} className={`${BTN} bg-chalk text-glass hover:bg-white`}>
+                  Approve and send
                 </button>
+                {c.status !== "escalated" && (
+                  <button
+                    onClick={() => onEscalate(id)}
+                    className={`${BTN} border ${c.risk.level === "red" ? "border-mred text-mred hover:bg-mred/10" : "border-tape hover:bg-panel-2"}`}
+                  >
+                    Book a call today
+                  </button>
+                )}
+                {foreign && reply !== c.draftReply && (
+                  <button onClick={convert} disabled={!reply.trim() || converting} className={`${BTN} border border-tape hover:bg-panel-2`}>
+                    {converting ? "Translating…" : `Translate my text to ${lang}`}
+                  </button>
+                )}
+              </div>
+              {foreign && (
+                <p className="mt-2 text-sm text-chalk-dim" role="status">
+                  {convertError ?? `You can write in ${LANGS[readIn]}, then translate it to ${lang}.`}
+                </p>
               )}
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </li>
   );

@@ -33,6 +33,7 @@ export type ChatMsg = { from: "agent" | "patient" | "nurse" | "system"; text: st
 export type CheckIn = {
   patientId: string;
   day: number;
+  patientText?: string; // what the patient actually wrote or said
   answers: Answers;
   risk: Risk;
   draftReply: string;

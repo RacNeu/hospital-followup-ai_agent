@@ -114,3 +114,8 @@ export const COMPANION_GREETING: Record<string, (first: string) => string> = {
   es: (n) => `Hola ${n}, soy su acompañante de Homeward. Soy una inteligencia artificial, no una enfermera ni un médico. Puedo explicarle su plan de alta, recordarle sus medicinas y su próxima cita, o simplemente acompañarle. Las preguntas médicas van directo a su enfermera.`,
   tl: (n) => `Hi ${n}, ako ang iyong Homeward companion. Isa akong AI, hindi nars o doktor. Kaya kong ipaliwanag ang discharge plan mo, ipaalala ang oras ng gamot at susunod na check-up, o samahan ka lang. Ang mga tanong medikal ay ipapasa ko sa nars mo.`,
 };
+
+/** The approved version of a fixed safety message in another language, if there is one. */
+export function fixedTranslation(text: string, to: string): string | undefined {
+  return [EMERGENCY, FALL_MESSAGE, CRISIS_MESSAGE].find((m) => Object.values(m).includes(text))?.[to];
+}
